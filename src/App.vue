@@ -1,5 +1,6 @@
 <template>
   <div class="ms-app" :class="'ms-app--player-' + playerState">
+    <BackgroundDecor />
     <Banner ref="banner" @setSearchResult="setSearchResult" @switchUserConnected="switchUserConnected" :userConnected="userConnected"></Banner>
     <main class="ms-main">
         <!-- la clé relance l'animation « tourniquet » à chaque changement de page -->
@@ -56,6 +57,7 @@ import { searchMusic, getMusic, ON_ITEM_CLICK, OPEN_AMTP_POPUP } from './api';
 import { getSimilarTrack } from './api';
 import { provide, getCurrentInstance  } from 'vue'
 import AddMusicToPlaylistPopup from '@/components/AddMusicToPlaylistPopup.vue';
+import BackgroundDecor from '@/components/BackgroundDecor.vue';
 import { usePlaylistStore } from './stores/playlist.js';
 import { getPlaylist2 } from './api';
 
@@ -82,7 +84,8 @@ export default {
         Description,
         Banner,
         SuggestionsPanel,
-        AddMusicToPlaylistPopup
+        AddMusicToPlaylistPopup,
+        BackgroundDecor
     },
     data: () => ({
         device: "",
@@ -98,6 +101,7 @@ export default {
         openAddMusicToPlaylistPopup(music_id){
             this.playlistStore.musicIdToAdd = music_id
             this.showAddPlaylistPopup= true
+            this.$nextTick(() => this.$refs.amtp?.focusFirst())
         },
         closePopup(){
             this.showAddPlaylistPopup = false
@@ -340,8 +344,10 @@ export default {
     height: 100dvh;
 }
 
+/* au-dessus du décor d'arrière-plan (BackgroundDecor, z-index 0) */
 .ms-main {
     position: relative;
+    z-index: 1;
     min-height: 0;
 }
 
@@ -369,7 +375,10 @@ export default {
     z-index: 50;
     overflow-x: hidden;
     overflow-y: auto;
-    background: var(--ms-black);
+    /* voile noir translucide : les lueurs du décor transparaissent */
+    background: rgba(0, 0, 0, 0.78);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
 }
 
 /* caché mais toujours chargé : l'iframe YouTube doit rester dans la page */
@@ -429,6 +438,7 @@ export default {
     inset: auto var(--ms-gutter) var(--ms-space-4) auto;
     width: min(356px, calc(100% - 2 * var(--ms-gutter)));
     overflow: hidden;
+    background: rgba(0, 0, 0, 0.88);
     border-top: 3px solid var(--ms-magenta);
     border-image: var(--ms-accent-gradient) 1;
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--ms-line);

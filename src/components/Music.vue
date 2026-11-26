@@ -16,9 +16,8 @@
 </template>
 
 <script>
-/* import { getMusic } from '@/api'; */
 import { inject } from 'vue'
-import { ON_ITEM_CLICK, OPEN_AMTP_POPUP } from "@/api"
+import { ON_ITEM_CLICK, OPEN_AMTP_POPUP, getMusic } from "@/api"
 
 export default ({
     setup(props) {
@@ -37,7 +36,16 @@ export default ({
         
         const open_amtp_popup = inject(OPEN_AMTP_POPUP)
         if (!open_amtp_popup) throw new Error("open_amtp_popup not injected!")
-        const open_amtp_popup_fct = () => open_amtp_popup(props.videoId)
+        // id à ajouter à une playlist : trackId (id_yt connu), sinon videoId ;
+        // si aucun n'est connu (ex. suggestions avec videoId "none"), on le retrouve par titre/artiste
+        const open_amtp_popup_fct = async () => {
+            let id = props.trackId || props.videoId
+            if (!id || id === "none") {
+                const music = await getMusic(props.artist, props.title)
+                id = music.data.id_yt
+            }
+            open_amtp_popup(id)
+        }
 
         return { handleClick, open_amtp_popup_fct }
     },
@@ -46,7 +54,7 @@ export default ({
         }
     },
     name: "divMusic",
-    props: ["title", "artist", "album", "img", "videoId", "from", "id_clip", "btnATP"]
+    props: ["title", "artist", "album", "img", "videoId", "from", "id_clip", "btnATP", "trackId"]
 });
 </script>
 

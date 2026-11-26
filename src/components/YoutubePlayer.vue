@@ -13,18 +13,8 @@
             <button class="ms-btn-circle" aria-label="Titre suivant" @click="next">
                 <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
             </button>
-            <button class="ms-btn" @click="showAddPlaylistPopup = true">ajouter à une playlist</button>
+            <button class="ms-btn" @click="openAddToPlaylist">ajouter à une playlist</button>
             <button class="ms-btn ms-btn--quiet ms-yt__reduce" @click="$emit('reduire')">réduire</button>
-        </div>
-
-        <div class="ms-dialog" v-show="showAddPlaylistPopup" role="dialog" aria-labelledby="yt-add-title">
-            <h2 id="yt-add-title" class="ms-dialog__title">ajouter à une playlist</h2>
-            <select id="selectPlaylist" class="ms-field" aria-label="Playlist">
-            </select>
-            <div class="ms-dialog__actions">
-                <button class="ms-btn ms-btn--accent" @click="addSongToPlaylistYT">ajouter</button>
-                <button class="ms-btn ms-btn--quiet" @click="showAddPlaylistPopup = false">annuler</button>
-            </div>
         </div>
 
         <div v-if="showHumanPopup" class="ms-dialog" role="dialog" aria-labelledby="yt-pause-title">
@@ -39,11 +29,15 @@
 </template>
 
 <script>
-import { getSimilarTrack, getMusicFromVideoID, addSongToPlaylist } from '@/api';
+import { getSimilarTrack, getMusicFromVideoID, OPEN_AMTP_POPUP } from '@/api';
 
 export default {
-  name: "YoutubePlayer", 
+  name: "YoutubePlayer",
   props: ["device"],
+  // même fenêtre « ajouter à une playlist » que le bouton + des morceaux (fournie par App)
+  inject: {
+    openAddMusicPopup: { from: OPEN_AMTP_POPUP }
+  },
   data() {
     return {
         videoName: "",
@@ -63,7 +57,6 @@ export default {
         autoPlayCount: 0,
         lastPlaylistIndex: -1,
         lastVideoId: null,
-        showAddPlaylistPopup: false,
         isPlaying: false,
         wasPlayingWhenHidden: false,
         backgroundResumeCount: 0,
@@ -111,17 +104,14 @@ export default {
         }
     },
 
-    addSongToPlaylistYT(){
+    // Ouvre la fenêtre « ajouter à une playlist » avec la vidéo en cours de lecture
+    openAddToPlaylist(){
+        if (!this.player) return
         const currentIndex = this.player.getPlaylistIndex?.();
         const playlist2 = this.player.getPlaylist?.() || [];
         const currentVideoId = playlist2[currentIndex] || this.player.getVideoData?.().video_id;
-        let playlist = document.getElementById("selectPlaylist").value
-        console.log({videoID: currentVideoId, nomPlaylist: playlist})
-        addSongToPlaylist({videoID: currentVideoId, nomPlaylist: playlist})
-        .then(() => {
-            alert(`l'id de la video ${currentVideoId} a été ajouté à la playlist ${playlist}`)
-            this.showAddPlaylistPopup = false
-        })
+        if (!currentVideoId) return
+        this.openAddMusicPopup(currentVideoId)
     },
     next(){
         this.player.nextVideo()

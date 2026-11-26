@@ -1,10 +1,23 @@
 <template>
-    <div class="playlistPopup" style="flex-direction: column; z-index: 100000;">
-        <button class="closePp" @click="$emit('closePopup')">X</button>
-        <h1>Add to playlist :</h1>
-        <div v-for="pl in Object.keys(playlistStore.playlists)" :key="pl" class="divPlaylist" tabindex="0" @click="addSongToPlaylistYT">
-            {{ pl }}
-        </div>
+    <div class="ms-dialog ms-amtp" role="dialog" aria-labelledby="amtp-title" @keydown.esc="close">
+        <template v-if="!addedTo">
+            <h2 id="amtp-title" class="ms-dialog__title">ajouter à une playlist</h2>
+
+            <ul v-if="playlistNames.length" class="ms-amtp__list">
+                <li v-for="pl in playlistNames" :key="pl">
+                    <button class="ms-amtp__item" :disabled="sending" @click="addSongToPlaylistYT(pl)">{{ pl }}</button>
+                </li>
+            </ul>
+            <p v-else class="ms-amtp__note">Vous n'avez pas encore de playlist. Créez-en une depuis l'onglet playlists.</p>
+
+            <p v-if="error" class="ms-amtp__error" role="alert">{{ error }}</p>
+
+            <div class="ms-dialog__actions">
+                <button class="ms-btn ms-btn--quiet" @click="close">annuler</button>
+            </div>
+        </template>
+
+        <p v-else id="amtp-title" class="ms-dialog__title ms-amtp__done" role="status">ajouté à « {{ addedTo }} »</p>
     </div>
 </template>
 
@@ -19,73 +32,105 @@ export default ({
     data(){
         return{
             videoID: "",
-            playlistStore: usePlaylistStore()
+            playlistStore: usePlaylistStore(),
+            sending: false,
+            addedTo: "",
+            error: ""
         }
     },
     props: ["music_id"],
+    emits: ["closePopup"],
+    computed: {
+        playlistNames() {
+            return Object.keys(this.playlistStore.playlists || {})
+        }
+    },
     methods: {
-        addSongToPlaylistYT(event){
+        addSongToPlaylistYT(playlistName){
             this.videoID = this.music_id
-            addSongToPlaylist({videoID: this.playlistStore.musicIdToAdd, nomPlaylist: event.target.innerText})
+            this.sending = true
+            this.error = ""
+            addSongToPlaylist({videoID: this.playlistStore.musicIdToAdd, nomPlaylist: playlistName})
             .then(() => {
-                alert(`l'id de la video ${this.playlistStore.musicIdToAdd} a été ajouté à la playlist ${event.target.innerText}`)
-                this.$emit("closePopup")
+                // confirmation dans la fenêtre, puis fermeture
+                this.addedTo = playlistName
+                setTimeout(() => this.close(), 1400)
+            })
+            .catch(() => {
+                this.error = "L'ajout n'a pas abouti. Réessayez dans un instant."
+            })
+            .finally(() => {
+                this.sending = false
             })
         },
+        close(){
+            this.$emit("closePopup")
+            this.addedTo = ""
+            this.error = ""
+        },
+        // appelé par App à l'ouverture, pour la navigation au clavier
+        focusFirst(){
+            this.$el.querySelector('.ms-amtp__item, .ms-btn')?.focus()
+        }
     },
     mounted(){
-        //this.loadPlaylist()
         console.log("init playlist :", this.playlistStore.playlists)
     }
 });
 </script>
 
-<style>
-
-.closePp{
-    background-color: red;
-    position: absolute;
-    top: -10px;
-    right: -10px;
-    color: white;
-    border-radius: 50%;
-    cursor: pointer;
+<style scoped>
+.ms-amtp {
+    position: fixed;
+    max-height: min(560px, calc(100dvh - 48px));
 }
 
-.divPlaylist{
-    border: 1px solid black;
-    width: 80%;
-    border-radius: 5px;
-    font-size: large;
-    font-weight: bold;
-    text-align: center;
-    padding: 5px 0;
-    cursor: pointer;
-}
-
-.playlistPopup{
-    position: absolute;
-    top: 30%;
-    left: 50%;
-    transform: translate(-50%, -20%);
-    background-color: green;
-    border: 1px solid black;
-    border-radius: 15px;
-    height: 80vh;
-    width: 30vw;
+.ms-amtp__list {
     display: flex;
-    flex-direction: row;
-    justify-content: space-around;
-    align-items: center;
-    color: white
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
 }
 
-@media screen and (max-width: 428px)  {
-    .playlistPopup{
-        left: 10% !important;
-        width: 80% !important;
-        transform: translate(0, -20%) !important;
-    }
+.ms-amtp__item {
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--ms-white);
+    font-size: 17px;
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.01em;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--ms-dur-fast);
 }
 
+.ms-amtp__item:hover {
+    background: var(--ms-surface-hover);
+}
+
+.ms-amtp__item:active {
+    transform: scale(0.98);
+}
+
+.ms-amtp__item:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.ms-amtp__note {
+    color: var(--ms-text-dim);
+}
+
+.ms-amtp__error {
+    color: var(--ms-orange);
+}
+
+.ms-amtp__done {
+    padding: 8px 0;
+}
 </style>

@@ -22,6 +22,7 @@
                     :artist="music.Artist"
                     :img="music.Image"
                     videoId="none"
+                    :trackId="music.id_yt"
                     btnATP="true"
                     from="search">
                 </Music>

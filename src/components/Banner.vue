@@ -115,7 +115,6 @@ export default ({
     position: relative;
     z-index: 60;
     padding: 18px var(--ms-gutter) 0;
-    background: var(--ms-black);
 }
 
 .ms-header__top {
