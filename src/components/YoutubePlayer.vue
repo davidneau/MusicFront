@@ -7,10 +7,10 @@
         </div>
 
         <div class="ms-yt__controls">
-            <button class="ms-btn-circle" aria-label="Titre précédent" @click="previous">
+            <button class="ms-orb" aria-label="Titre précédent" @click="previous">
                 <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
             </button>
-            <button class="ms-btn-circle" aria-label="Titre suivant" @click="next">
+            <button class="ms-orb" aria-label="Titre suivant" @click="next">
                 <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
             </button>
             <button class="ms-btn" @click="openAddToPlaylist">ajouter à une playlist</button>
@@ -222,6 +222,9 @@ export default {
     },
 
     async onPlayerStateChange(event) {
+        // pour les décors du lecteur (égaliseur, halo) : en lecture ou non
+        this.$emit('playstate', event.data === window.YT.PlayerState.PLAYING);
+
         switch (event.data) {
             case window.YT.PlayerState.PLAYING: {
                 this.isPlaying = true;
@@ -383,6 +386,7 @@ window.onYouTubeIframeAPIReady = function () {
 .ms-yt__screen {
     position: relative;
     width: 100%;
+    min-height: 200px; /* minimum imposé par YouTube pour le lecteur intégré */
     aspect-ratio: 16 / 9;
     background: var(--ms-surface);
 }

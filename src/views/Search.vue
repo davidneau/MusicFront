@@ -60,19 +60,16 @@ export default ({
 
 <style>
 
+/* liste des résultats : en attendant la refonte de la page (étape 3) */
 .searchResultDiv{
-    width: 50%;
-    padding-left: 25%;
+    width: min(720px, 100%);
 }
 
 #mainSearch {
-    display: none;
+    display: flex; /* était à « none » : la page restait vide */
     flex-direction: column;
     align-items: center;
-    justify-content: space-around;
-    height: calc(100vh - 60px);
-    overflow-y: auto;     /* scroll vertical seulement si besoin */
-    overflow-x: hidden; 
+    padding: 0 var(--ms-gutter) var(--ms-space-6);
 }
 
 .searchOneResult {

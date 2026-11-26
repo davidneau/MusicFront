@@ -124,12 +124,13 @@ export default {
     pointer-events: none;
 }
 
-/* voile du lecteur plein écran : au-dessus du décor, sous le bandeau et le contenu */
+/* voile du lecteur plein écran : au-dessus du décor, sous le bandeau et le contenu.
+   Sombre au centre pour la lecture, plus léger sur les bords pour laisser passer le décor. */
 .ms-decor::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.78);
+    background: radial-gradient(ellipse 85% 80% at 45% 55%, rgba(0, 0, 0, 0.84) 35%, rgba(0, 0, 0, 0.72) 70%, rgba(0, 0, 0, 0.5) 100%);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
     opacity: 0;
