@@ -22,3 +22,6 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright MCP (captures d'écran de Claude)
+.playwright-mcp/

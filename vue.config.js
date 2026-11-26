@@ -2,8 +2,8 @@ module.exports = {
   publicPath: '/',
   pwa: {
     name: 'MyApp',  
-    themeColor: '#111111',
-    msTileColor: '#111111',
+    themeColor: '#000000',
+    msTileColor: '#000000',
     appleMobileWebAppCapable: 'yes',
     appleMobileWebAppStatusBarStyle: 'black',
 

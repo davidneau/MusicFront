@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import './styles/theme.css' // avant App : les styles des composants passent par-dessus
 import App from './App.vue'
 import router from './router'
 import { createPinia } from 'pinia'

@@ -330,10 +330,6 @@ body, html {
 }
 
 body {
-    background-image: url('../assets/Background_Music.jpg');
-    background-size: cover;       /* L’image couvre toute la page */
-    background-position: center;  /* Centrée */
-    background-repeat: no-repeat; /* Pas de répétition */
     height: 100vh;
     margin: 0;
 }
@@ -404,23 +400,6 @@ body {
     flex-direction: column;
     justify-content: space-around;
     align-items: center;
-}
-
-::-webkit-scrollbar {
-  width: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: #0b0b0f;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #00f0ff, #ff00f7);
-  border-radius: 10px;
-  background-clip: padding-box;
-  border: 2px solid transparent;
-  cursor: pointer;
 }
 
 #btn-agrandir{

@@ -1,0 +1,106 @@
+/*
+ * MusicStream — fondations du style « Zune » (Frutiger Metro)
+ * Toutes les couleurs, tailles et durées de l'app viennent d'ici.
+ * Les composants utilisent ces variables au lieu de valeurs en dur.
+ */
+
+:root {
+  /* couleurs */
+  --ms-black: #000;
+  --ms-white: #fff;
+  --ms-text-dim: rgba(255, 255, 255, 0.6);    /* texte secondaire (artiste, durée) */
+  --ms-text-faint: rgba(255, 255, 255, 0.4);  /* grands titres inactifs uniquement */
+  --ms-line: rgba(255, 255, 255, 0.14);       /* traits, pistes de progression */
+  --ms-surface: rgba(255, 255, 255, 0.06);    /* fond de popup, champ de saisie */
+  --ms-surface-hover: rgba(255, 255, 255, 0.1);
+  --ms-magenta: #EC008C;
+  --ms-orange: #F7941D;
+  --ms-accent: var(--ms-magenta);
+  --ms-accent-gradient: linear-gradient(90deg, var(--ms-magenta), var(--ms-orange));
+
+  /* typographie : une seule famille, Open Sans (même dessinateur que Segoe) */
+  --ms-font: "Open Sans", "Segoe UI", system-ui, sans-serif;
+  --ms-fs-pivot: clamp(44px, 6vw, 64px);    /* navigation : accueil, playlists, profil */
+  --ms-fs-title: clamp(30px, 4vw, 46px);    /* titre en cours de lecture */
+  --ms-fs-section: 26px;                    /* historique, suggestions */
+  --ms-fs-body: 15px;
+  --ms-fs-small: 13px;
+  --ms-fw-regular: 400;
+  --ms-fw-bold: 600;
+  --ms-tracking-tight: -0.03em;
+
+  /* espacements */
+  --ms-space-1: 4px;
+  --ms-space-2: 8px;
+  --ms-space-3: 12px;
+  --ms-space-4: 16px;
+  --ms-space-5: 24px;
+  --ms-space-6: 32px;
+  --ms-space-7: 40px;
+  --ms-gutter: 40px;          /* marge latérale des pages */
+  --ms-header-h: 60px;        /* hauteur du bandeau */
+
+  /* mouvement */
+  --ms-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --ms-dur-fast: 0.15s;
+  --ms-dur: 0.3s;
+  --ms-dur-slow: 0.45s;
+}
+
+@media (max-width: 900px) {
+  :root { --ms-gutter: 18px; }
+}
+
+/* ---------- base ---------- */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--ms-black);
+  color: var(--ms-white);
+  font-family: var(--ms-font);
+  font-size: var(--ms-fs-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+::selection {
+  background: var(--ms-magenta);
+  color: var(--ms-white);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ms-orange);
+  outline-offset: 2px;
+}
+
+/* barre de défilement fine, aux couleurs de l'accent */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ms-magenta) transparent;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--ms-magenta), var(--ms-orange));
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
