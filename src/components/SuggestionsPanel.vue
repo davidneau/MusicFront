@@ -1,21 +1,7 @@
 <template>
+    <!-- Suggestions et playlist en cours : l'onglet affiché est choisi par App (prop tab) -->
     <div id="mainSuggestion" class="ms-sugg">
-        <!-- Onglets -->
-        <div class="ms-sugg__tabs" role="tablist">
-            <button
-                v-for="tab in tabs"
-                :key="tab"
-                role="tab"
-                :aria-selected="activeTab === tab"
-                :class="['ms-sugg__tab', { 'is-active': activeTab === tab }]"
-                @click="activeTab = tab"
-            >
-                {{ tabLabels[tab] }}
-            </button>
-        </div>
-
-        <!-- Contenu -->
-        <div v-show="activeTab === 'Suggestion'" id="suggTab" class="ms-sugg__panel">
+        <div v-show="tab !== 'playlist'" id="suggTab" class="ms-sugg__panel">
             <div class="loaderLogo" id="logoSugg"></div>
             <div v-for="music in listMusics" class="musicSugg" :key="music.Title">
                 <Music :title="music.Title"
@@ -28,7 +14,8 @@
                 </Music>
             </div>
         </div>
-        <div v-show="activeTab === 'Playlist'" id="playlistTab" class="ms-sugg__panel">
+        <div v-show="tab === 'playlist'" id="playlistTab" class="ms-sugg__panel">
+            <p v-if="!listPlaylist.length" class="ms-sugg__note">Aucune playlist en cours. Lancez-en une depuis la page playlists.</p>
             <div v-for="music in listPlaylist" class="musicSugg" :key="music.Title">
                 <Music :title="music.Title"
                     :artist="music.Artist"
@@ -49,13 +36,13 @@ export default ({
     components: {
         Music
     },
+    props: {
+        tab: { type: String, default: "suggestions" } // suggestions | playlist
+    },
     data() {
         return {
             listMusics: [],
-            listPlaylist: [],
-            activeTab: "Suggestion",
-            tabs: ['Suggestion', 'Playlist'], /* , 'Infos', 'Album', 'Concerts' */
-            tabLabels: { Suggestion: 'suggestions', Playlist: 'playlist' }
+            listPlaylist: []
         };
     },
     methods: {
@@ -74,7 +61,8 @@ export default ({
             document.getElementById("logoSugg").style.display = "none"
         },
         async fillPlaylist(list){
-            this.listMusics = []
+            // repart d'une liste vide : sinon les playlists lancées s'accumulaient
+            this.listPlaylist = []
             console.log("fill playlist div :", list)
             for (const music of list) {
                 this.listPlaylist.push(music)
@@ -93,32 +81,15 @@ export default ({
     min-width: 0;
 }
 
-.ms-sugg__tabs {
-    display: flex;
-    gap: 22px;
-    margin-bottom: var(--ms-space-4);
-}
-
-.ms-sugg__tab {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--ms-text-faint);
-    font-size: var(--ms-fs-section);
-    font-weight: var(--ms-fw-bold);
-    letter-spacing: -0.02em;
-    cursor: pointer;
-}
-
-.ms-sugg__tab.is-active {
-    color: var(--ms-white);
-}
-
 .ms-sugg__panel {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 10px;
     min-height: 80px;
+}
+
+.ms-sugg__note {
+    color: var(--ms-text-dim);
 }
 </style>

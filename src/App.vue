@@ -1,6 +1,6 @@
 <template>
   <div class="ms-app" :class="'ms-app--player-' + playerState">
-    <BackgroundDecor />
+    <BackgroundDecor :dimmed="playerState === 'full'" />
     <Banner ref="banner" @setSearchResult="setSearchResult" @switchUserConnected="switchUserConnected" :userConnected="userConnected"></Banner>
     <main class="ms-main">
         <!-- la clé relance l'animation « tourniquet » à chaque changement de page -->
@@ -21,16 +21,25 @@
         <!-- lecteur : hidden (caché mais chargé), full (plein écran) ou mini (tuile flottante) -->
         <section id="divPlayer" class="ms-player" :class="'ms-player--' + playerState" aria-label="Lecture en cours">
             <div class="ms-player__ghost" aria-hidden="true">{{ nowPlaying.artist }}</div>
-            <YoutubePlayer
-                ref="youtubePlayer"
-                id="player"
-                :device="device"
-                @playvideo="playvideo"
-                @close="close"
-                @reduire="reduire"
-                @agrandir="agrandir"
-                @descriptionUpdate="descriptionUpdate"
-            />
+
+            <!-- colonne principale : vidéo, commandes, titre -->
+            <div class="ms-player__stage">
+                <YoutubePlayer
+                    ref="youtubePlayer"
+                    id="player"
+                    :device="device"
+                    @playvideo="playvideo"
+                    @close="close"
+                    @reduire="reduire"
+                    @agrandir="agrandir"
+                    @descriptionUpdate="descriptionUpdate"
+                />
+                <div class="ms-player__now">
+                    <h1 class="ms-player__title">{{ nowPlaying.title }}</h1>
+                    <p class="ms-player__artist">{{ nowPlaying.artist }}</p>
+                </div>
+            </div>
+
             <div class="ms-player__mini">
                 <div class="ms-player__mini-text">
                     <p class="ms-player__mini-title">{{ nowPlaying.title }}</p>
@@ -40,8 +49,41 @@
                     <svg viewBox="0 0 24 24"><path d="M4 4h7v2H7.4l4.3 4.3-1.4 1.4L6 7.4V11H4zm16 16h-7v-2h3.6l-4.3-4.3 1.4-1.4 4.3 4.3V13h2z"/></svg>
                 </button>
             </div>
-            <Description :device="device" ref="description" @playvideo="playvideo" ></Description>
-            <SuggestionsPanel ref="sugg" @playvideo="playvideo"></SuggestionsPanel>
+            <!-- colonne latérale : pivot paroles / suggestions / playlist, les paroles d'abord -->
+            <div class="ms-player__side">
+                <div class="ms-player__tabs" role="tablist" aria-label="Autour du titre en cours">
+                    <button
+                        v-for="tab in sideTabs"
+                        :key="tab"
+                        :id="'player-tab-' + tab"
+                        role="tab"
+                        :aria-selected="sideTab === tab"
+                        :aria-controls="'player-panel-' + tab"
+                        :class="['ms-player__tab', { 'is-active': sideTab === tab }]"
+                        @click="sideTab = tab"
+                    >{{ tab }}</button>
+                </div>
+                <Description
+                    v-show="sideTab === 'paroles'"
+                    id="player-panel-paroles"
+                    class="ms-player__panel"
+                    role="tabpanel"
+                    aria-labelledby="player-tab-paroles"
+                    :device="device"
+                    ref="description"
+                    @playvideo="playvideo"
+                ></Description>
+                <SuggestionsPanel
+                    v-show="sideTab !== 'paroles'"
+                    :id="'player-panel-' + sideTab"
+                    class="ms-player__panel"
+                    role="tabpanel"
+                    :aria-labelledby="'player-tab-' + sideTab"
+                    :tab="sideTab"
+                    ref="sugg"
+                    @playvideo="playvideo"
+                ></SuggestionsPanel>
+            </div>
         </section>
     </main>
     <AddMusicToPlaylistPopup v-show="showAddPlaylistPopup" @closePopup="closePopup" :music_id="music_id" ref="amtp"></AddMusicToPlaylistPopup>
@@ -95,7 +137,9 @@ export default {
         music_id: "",
         playlistStore: usePlaylistStore(),
         playerState: "hidden", // hidden | full | mini
-        nowPlaying: { title: "", artist: "" }
+        nowPlaying: { title: "", artist: "" },
+        sideTabs: ["paroles", "suggestions", "playlist"],
+        sideTab: "paroles"
     }),
     methods: {
         openAddMusicToPlaylistPopup(music_id){
@@ -349,6 +393,7 @@ export default {
     position: relative;
     z-index: 1;
     min-height: 0;
+    container-type: size; /* le lecteur plein écran se dimensionne sur cette zone */
 }
 
 .ms-view {
@@ -373,12 +418,12 @@ export default {
     position: absolute;
     inset: 0;
     z-index: 50;
-    overflow-x: hidden;
-    overflow-y: auto;
-    /* voile noir translucide : les lueurs du décor transparaissent */
-    background: rgba(0, 0, 0, 0.78);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+}
+
+/* plein écran : la page en dessous disparaît, le voile est porté par le décor
+   (il couvre aussi le bandeau, donc pas de cassure entre les deux) */
+.ms-app--player-full .ms-view {
+    visibility: hidden;
 }
 
 /* caché mais toujours chargé : l'iframe YouTube doit rester dans la page */
@@ -387,25 +432,115 @@ export default {
     pointer-events: none;
 }
 
-/* plein écran : vidéo et paroles à gauche, suggestions à droite */
+/* plein écran : vidéo et titre à gauche, pivot paroles / suggestions / playlist à droite.
+   Tout tient dans l'écran ; seule la colonne de droite défile. */
 .ms-player--full {
+    --ms-player-below: 176px; /* hauteur des commandes et du titre sous la vidéo */
+    --ms-side-min: clamp(320px, 28vw, 420px);
+    /* largeur de la vidéo : ce qui reste à côté de la colonne latérale,
+       sans dépasser ce que permet la hauteur de l'écran en 16:9 */
+    --ms-stage-w: min(
+        100cqw - 2 * var(--ms-gutter) - var(--ms-space-7) - var(--ms-side-min),
+        (100cqh - var(--ms-space-1) - var(--ms-space-5) - var(--ms-player-below)) * 16 / 9
+    );
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-        "video side"
-        "desc  side";
-    gap: var(--ms-space-5) var(--ms-space-7);
-    padding: var(--ms-space-1) var(--ms-gutter) 48px;
+    /* la colonne latérale récupère toute la place que la vidéo n'utilise pas */
+    grid-template-columns: max(320px, var(--ms-stage-w)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--ms-space-7);
+    padding: var(--ms-space-1) var(--ms-gutter) var(--ms-space-5);
+    overflow: hidden;
 }
-
-.ms-player--full > #player { grid-area: video; }
-.ms-player--full > .ms-desc { grid-area: desc; }
-.ms-player--full > .ms-sugg { grid-area: side; }
 
 .ms-player--full > :not(.ms-player__ghost) {
     position: relative;
     z-index: 1;
+}
+
+.ms-player__stage {
+    min-width: 0;
+}
+
+.ms-player--full > .ms-player__stage {
+    min-height: 0;
+    overflow-y: auto; /* filet de sécurité pour les écrans très bas */
+}
+
+.ms-player__now {
+    display: none;
+}
+
+.ms-player--full .ms-player__now {
+    display: block;
+    margin-top: var(--ms-space-5);
+}
+
+.ms-player__title {
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--ms-fs-title);
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: var(--ms-tracking-tight);
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ms-player__artist {
+    margin-top: var(--ms-space-1);
+    overflow: hidden;
+    color: var(--ms-text-dim);
+    font-size: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ms-player__side {
+    display: none;
+}
+
+.ms-player--full > .ms-player__side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.ms-player__tabs {
+    display: flex;
+    flex: none;
+    gap: 20px;
+    margin-bottom: var(--ms-space-4);
+}
+
+.ms-player__tab {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ms-text-faint);
+    font-size: clamp(20px, 1.75vw, 26px);
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    transition: color var(--ms-dur);
+}
+
+.ms-player__tab:hover {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.ms-player__tab.is-active {
+    color: var(--ms-white);
+}
+
+/* le contenu de l'onglet défile seul, et s'efface en bas au lieu d'être coupé net */
+.ms-player__panel {
+    flex: 1;
+    min-height: 0;
+    padding: 0 var(--ms-space-3) var(--ms-space-7) 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
 }
 
 /* nom de l'artiste en géant, en fond */
@@ -444,11 +579,6 @@ export default {
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--ms-line);
 }
 
-.ms-player--mini > .ms-desc,
-.ms-player--mini > .ms-sugg {
-    display: none;
-}
-
 .ms-player--mini :deep(.ms-yt__controls) {
     display: none;
 }
@@ -482,16 +612,34 @@ export default {
     font-size: var(--ms-fs-small);
 }
 
-/* ---------- mobile ---------- */
+/* ---------- mobile : une seule colonne qui défile ---------- */
 @media (max-width: 900px) {
     .ms-player--full {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto;
-        grid-template-areas:
-            "video"
-            "desc"
-            "side";
+        gap: var(--ms-space-6);
         padding-top: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    /* ici les blocs gardent leur hauteur naturelle : c'est le lecteur entier qui défile */
+    .ms-player--full > .ms-player__stage,
+    .ms-player--full > .ms-player__side {
+        min-height: auto;
+        overflow: visible;
+    }
+
+    .ms-player__title {
+        white-space: normal;
+    }
+
+    .ms-player__panel {
+        flex: none;
+        padding: 0;
+        overflow: visible;
+        -webkit-mask-image: none;
+        mask-image: none;
     }
 
     .ms-player--mini {

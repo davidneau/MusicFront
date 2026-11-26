@@ -4,7 +4,7 @@
         Halos flous, rubans de lumière, bulles brillantes, étincelles.
         Purement décoratif : invisible pour les lecteurs d'écran, ne capte aucun clic.
     -->
-    <div class="ms-decor" aria-hidden="true">
+    <div class="ms-decor" :class="{ 'ms-decor--dimmed': dimmed }" aria-hidden="true">
         <span class="ms-decor__glow ms-decor__glow--magenta"></span>
         <span class="ms-decor__glow ms-decor__glow--orange"></span>
         <span class="ms-decor__glow ms-decor__glow--violet"></span>
@@ -87,6 +87,10 @@
 <script>
 export default {
     name: "BackgroundDecor",
+    props: {
+        // lecteur en plein écran : un voile sombre et flou couvre tout l'écran, bandeau compris
+        dimmed: { type: Boolean, default: false }
+    },
     data() {
         return {
             // positions en % de l'écran, tailles en vmin, durées de flottement
@@ -118,6 +122,22 @@ export default {
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
+}
+
+/* voile du lecteur plein écran : au-dessus du décor, sous le bandeau et le contenu */
+.ms-decor::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    opacity: 0;
+    transition: opacity var(--ms-dur) var(--ms-ease);
+}
+
+.ms-decor--dimmed::after {
+    opacity: 1;
 }
 
 /* ---------- halos ---------- */
