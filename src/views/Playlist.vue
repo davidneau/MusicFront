@@ -1,56 +1,103 @@
 <template>
-    <div class="mainPlaylists">
-        <div id="headerPL">
-            <h1>Playlists</h1>
-            <button @click="createPlaylistPopup = true">Create Playlist</button>
-        </div>
-        <div id="playlists2" class="flexCol">
-            <div v-for="ind in titlePlaylists.length" class="playlistDiv flexRow" :key="ind">
-                <h2 style="margin-left: 10px; flex: 0 0 5%;">{{ titlePlaylists[ind-1] }}</h2>
-                <div class="flexCol">
-                    <button @click="playPlaylist(listPlaylists[ind-1])">Play</button>
-                    <button @click="playlistEditPopup=true; titlePlaylistEdit=titlePlaylists[ind-1]; playlistEdit=listPlaylists[ind-1]">Edit</button>
-                </div>
-                <div style="width: 90%;" v-if="userStore.userConnected == 'Desktop'">
-                    <div class="playlist" v-if="Object.keys(listPlaylists[ind-1]).length !== 0">
-                        <div v-for="music in listPlaylists[ind-1]" class="playlists" :key="music.Title">
-                            <Music :title="music.Title" 
-                                :artist="music.Artist" 
-                                :img="music.Image" 
-                                :videoId="music.id_yt" 
-                                from="playlist">
-                            </Music>
-                        </div>
+    <div class="ms-pl">
+        <!-- ===== vue d'ensemble : grille de tuiles ===== -->
+        <section v-if="selected === null" class="ms-pl__hub" aria-labelledby="pl-hub-title">
+            <h1 id="pl-hub-title" class="ms-sr-only">Playlists</h1>
+
+            <div class="ms-pl__toolbar">
+                <button class="ms-btn" @click="openCreate">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="ms-pl__icon"><path d="M11 5h2v14h-2z M5 11h14v2H5z"/></svg>
+                    nouvelle playlist
+                </button>
+            </div>
+
+            <p v-if="loaded && !playlists.length" class="ms-pl__empty">
+                Vous n'avez pas encore de playlist. Créez la première avec « nouvelle playlist ».
+            </p>
+
+            <ul class="ms-pl__grid">
+                <li v-for="(pl, index) in playlists" :key="pl.name">
+                    <button
+                        class="ms-pl__tile"
+                        @pointerdown="tilt"
+                        @click="openPlaylist(index)"
+                    >
+                        <span class="ms-pl__cover" :class="'is-' + coverMode(pl)" aria-hidden="true">
+                            <template v-if="coverMode(pl) === 'mosaic'">
+                                <img v-for="src in pl.covers.slice(0, 4)" :key="src" :src="src" alt="" loading="lazy" referrerpolicy="no-referrer">
+                            </template>
+                            <img v-else-if="coverMode(pl) === 'single'" :src="pl.covers[0]" alt="" loading="lazy" referrerpolicy="no-referrer">
+                            <span v-else class="ms-pl__letter">{{ pl.name.charAt(0).toLowerCase() }}</span>
+                        </span>
+                        <span class="ms-pl__tile-name">{{ pl.name }}</span>
+                        <span class="ms-pl__tile-count">{{ countLabel(pl.tracks.length) }}</span>
+                    </button>
+                </li>
+            </ul>
+        </section>
+
+        <!-- ===== détail d'une playlist ===== -->
+        <article v-else class="ms-pl__detail" :key="current.name" aria-labelledby="pl-detail-title">
+            <button ref="backButton" class="ms-link" @click="closePlaylist">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg>
+                toutes les playlists
+            </button>
+
+            <header class="ms-pl__head">
+                <span class="ms-pl__cover ms-pl__cover--large" :class="'is-' + coverMode(current)" aria-hidden="true">
+                    <template v-if="coverMode(current) === 'mosaic'">
+                        <img v-for="src in current.covers.slice(0, 4)" :key="src" :src="src" alt="" referrerpolicy="no-referrer">
+                    </template>
+                    <img v-else-if="coverMode(current) === 'single'" :src="current.covers[0]" alt="" referrerpolicy="no-referrer">
+                    <span v-else class="ms-pl__letter">{{ current.name.charAt(0).toLowerCase() }}</span>
+                </span>
+
+                <div class="ms-pl__head-text">
+                    <h1 id="pl-detail-title" class="ms-pl__name">{{ current.name }}</h1>
+                    <p class="ms-pl__count">{{ countLabel(current.tracks.length) }}</p>
+                    <div class="ms-pl__actions">
+                        <button class="ms-btn ms-btn--accent" :disabled="!current.tracks.length" @click="playPlaylist(current.tracks)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" class="ms-pl__icon"><path d="M14.8 4H20v5.2l-1.9-1.9-3.7 3.7-1.4-1.4 3.7-3.7zM4 5.4 5.4 4 20 18.6 18.6 20zM20 14.8V20h-5.2l1.9-1.9-3.2-3.2 1.4-1.4 3.2 3.2z"/></svg>
+                            lecture aléatoire
+                        </button>
+                        <button v-if="current.tracks.length" class="ms-btn ms-btn--quiet" :aria-pressed="editing" @click="editing = !editing">
+                            {{ editing ? 'terminé' : 'modifier' }}
+                        </button>
                     </div>
-                    <div v-else>
-                        Aucune musiques
-                    </div>
                 </div>
-            </div>
-        </div>
-        <div id="playlistPopup" v-show="createPlaylistPopup">
-            <div>
-                <p>Name :</p>
-                <input type="text" v-model="namePlaylist">
-            </div>
-            <div>
-                <button @click="createPlaylistPopup = false">Annuler</button>
-                <button @click="createPlaylistYT">Create Playlist</button>
-            </div>
-        </div>
-        <div id="playlistEditPopup" v-show="playlistEditPopup">
-            <button class="close-btn" style="right: 10px;" @click="playlistEditPopup=false">×</button>
-            <h1 style="margin: 10px;">Editing: {{ titlePlaylistEdit }}</h1>
-            <div class="playlist" id="playlistEditing">
-                <div v-for="music in playlistEdit" class="playlists" :key="music.Title">
-                    <button class="close-btn" @click="deleteSongFromPL(music.id_yt)">×</button>
-                    <Music :title="music.Title" 
-                        :artist="music.Artist" 
-                        :img="music.Image" 
-                        :videoId="music.id_yt" 
-                        from="playlist">
-                    </Music>
-                </div>
+            </header>
+
+            <p v-if="!current.tracks.length" class="ms-pl__empty">
+                Aucun titre pour l'instant : ajoutez-en avec le bouton + à côté d'un morceau.
+            </p>
+
+            <ul class="ms-pl__tracks" :class="{ 'is-editing': editing }">
+                <li v-for="(music, index) in current.tracks" :key="music.id_yt + '-' + index" class="ms-pl__track">
+                    <img class="ms-pl__track-cover" :src="music.Image" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
+                    <span class="ms-pl__track-text">
+                        <span class="ms-pl__track-title">{{ music.Title }}</span>
+                        <span class="ms-pl__track-artist">{{ music.Artist }}</span>
+                    </span>
+                    <button
+                        v-if="editing"
+                        class="ms-btn-circle ms-btn-circle--sm"
+                        :aria-label="'Retirer ' + music.Title + ' de la playlist'"
+                        @click="deleteSongFromPL(music.id_yt)"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg>
+                    </button>
+                </li>
+            </ul>
+        </article>
+
+        <!-- ===== création ===== -->
+        <div v-show="createPlaylistPopup" class="ms-dialog" role="dialog" aria-labelledby="pl-create-title" @keydown.esc="createPlaylistPopup = false">
+            <h2 id="pl-create-title" class="ms-dialog__title">nouvelle playlist</h2>
+            <label class="ms-pl__label" for="pl-create-name">nom</label>
+            <input id="pl-create-name" ref="nameInput" type="text" class="ms-field" v-model="namePlaylist" @keyup.enter="createPlaylistYT">
+            <div class="ms-dialog__actions">
+                <button class="ms-btn ms-btn--accent" :disabled="!namePlaylist.trim()" @click="createPlaylistYT">créer</button>
+                <button class="ms-btn ms-btn--quiet" @click="createPlaylistPopup = false">annuler</button>
             </div>
         </div>
     </div>
@@ -59,27 +106,74 @@
 
 <script>
 import { createPlaylist, getPlaylist2, createPlaylist2, deleteSongFromPlaylist } from '@/api';
-import Music from '../components/Music.vue';
-import { useUserStore } from '@/stores/user.js';
+import { usePlaylistStore } from '@/stores/playlist.js';
+
+// image générique renvoyée quand un titre n'a pas de pochette
+const PLACEHOLDER_IMG = 'https://upload.wikimedia.org/wikipedia/commons/9/97/Music_-_The_Noun_Project.svg'
 
 export default ({
     name: "LoginPage",
-    components: {
-        Music
-    },
     data() {
         return {
             createPlaylistPopup: false,
-            playlistEditPopup: false,
             namePlaylist: "",
             titlePlaylists: Array(),
             listPlaylists: Array(),
             playlistEdit: [],
             titlePlaylistEdit: "",
-            userStore: useUserStore(),
+            loaded: false,
+            selected: null,   // index de la playlist ouverte, null = vue d'ensemble
+            editing: false,
+        }
+    },
+    computed: {
+        playlists() {
+            return this.titlePlaylists.map((name, i) => {
+                const tracks = this.listPlaylists[i] || []
+                const covers = [...new Set(tracks.map(m => m.Image).filter(src => src && src !== PLACEHOLDER_IMG))]
+                return { name, tracks, covers }
+            })
+        },
+        current() {
+            return this.selected === null ? null : this.playlists[this.selected]
         }
     },
     methods: {
+        coverMode(pl) {
+            if (pl.covers.length >= 4) return 'mosaic'
+            if (pl.covers.length >= 1) return 'single'
+            return 'letter'
+        },
+        countLabel(n) {
+            if (n === 0) return 'vide'
+            return n === 1 ? '1 titre' : `${n} titres`
+        },
+        // effet Metro : la tuile s'enfonce du côté où l'on appuie
+        tilt(event) {
+            const rect = event.currentTarget.getBoundingClientRect()
+            const x = (event.clientX - rect.left) / rect.width - 0.5
+            const y = (event.clientY - rect.top) / rect.height - 0.5
+            event.currentTarget.style.setProperty('--tilt-x', `${(x * 12).toFixed(1)}deg`)
+            event.currentTarget.style.setProperty('--tilt-y', `${(-y * 12).toFixed(1)}deg`)
+        },
+        openPlaylist(index) {
+            this.selected = index
+            this.editing = false
+            this.titlePlaylistEdit = this.titlePlaylists[index]
+            this.playlistEdit = this.listPlaylists[index]
+            this.$nextTick(() => this.$refs.backButton?.focus())
+        },
+        closePlaylist() {
+            const index = this.selected
+            this.selected = null
+            this.editing = false
+            // rend le focus à la tuile d'où l'on venait (navigation au clavier)
+            this.$nextTick(() => this.$el.querySelectorAll('.ms-pl__tile')[index]?.focus())
+        },
+        openCreate() {
+            this.createPlaylistPopup = true
+            this.$nextTick(() => this.$refs.nameInput?.focus())
+        },
         playPlaylist(playlist){
             console.log(playlist)
             this.$emit("playvideo", {"playlist": playlist.map((el) => el.id_yt), "from": "playlist"})
@@ -91,11 +185,17 @@ export default ({
             createPlaylist(payload)
         },
         createPlaylistYT() {
-            let payload = {"nomPlaylist": this.namePlaylist}
+            const name = this.namePlaylist.trim()
+            if (!name) return
+            let payload = {"nomPlaylist": name}
             createPlaylist2(payload)
             .then(() => {
-                alert(`La playlist ${this.namePlaylist} a bien été créée`)
+                // affiche la nouvelle playlist sans recharger la page
+                this.titlePlaylists.push(name)
+                this.listPlaylists.push([])
+                usePlaylistStore().playlists[name] = []
                 this.createPlaylistPopup = false
+                this.namePlaylist = ""
             })
         },
         getPlaylistYT() {
@@ -107,6 +207,7 @@ export default ({
                     this.titlePlaylists.push(el)
                     this.listPlaylists.push(pls[el])
                 })
+                this.loaded = true
                 console.log(this.titlePlaylists)
                 console.log(this.listPlaylists)
             })
@@ -116,6 +217,8 @@ export default ({
             let payload = {"music_id": music_id, "playlist": this.titlePlaylistEdit}
             deleteSongFromPlaylist(payload)
             this.playlistEdit = this.playlistEdit.filter(user => user.id_yt !== music_id)
+            // garde la grille et le détail à jour
+            if (this.selected !== null) this.listPlaylists[this.selected] = this.playlistEdit
             console.log(this.playlistEdit)
         }
     },
@@ -125,179 +228,237 @@ export default ({
 })
 </script>
 
-<style>
+<style scoped>
+.ms-pl {
+    padding: var(--ms-space-2) var(--ms-gutter) var(--ms-space-7);
+}
 
-#headerPL{
-    margin-top: 10px;
-    width: 100%;
-    position: relative;
+.ms-pl__icon {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
 
+.ms-pl__empty {
+    max-width: 60ch;
+    margin: var(--ms-space-5) 0;
+    color: var(--ms-text-dim);
+}
+
+/* ---------- vue d'ensemble ---------- */
+.ms-pl__toolbar {
     display: flex;
-    justify-content: center;
-    align-items: center;
+    gap: var(--ms-space-3);
+    margin-bottom: var(--ms-space-5);
 }
 
-
-#headerPL button{
-    position: absolute;
-    right: 10px;
-}
-
-#contentPlaylist{
-    display: flex;
-}
-
-.playlistDiv{
-    color: white;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    border-radius: 15px;
-    width: 100%;
-    height: 120px;
-}
-
-#playlistPopup{
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    align-items: center;
-    background-color: green;
-    border-radius: 15px;
-    border: 1px solid black;
-    height: 15vh;
-    padding: 10px;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-}
-
-#playlistEditPopup{
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: center;
-    background-color: green;
-    border-radius: 15px;
-    border: 1px solid black;
-    height: 70vh;
-    padding: 10px;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-}
-
-.mainPlaylists{
-    color: white;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.playlists{
-    color: white;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    border-radius: 15px;
-    width: 260px;
-    height: 120px;
-    margin: 0 10px;
-    pointer-events: none;
-}
-
-.playlists>div{
-    flex: 0 0 90%;
-}
-
-.playlists>button{
-    flex: 0 0 2%;
-}
-
-.playlists>h2{
-    flex: 0 0 5%;
-}
-
-.playlist{
-    color: white;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    border: 1px solid blue;
-    border-radius: 15px;  
-    overflow-x: auto;
-}
-
-.playlist>div{
-    min-width: 260px;
-}
-
-.playlists>div{
-    margin-left: 0;
-    margin-right: 0;
-    padding-left: 20px;
-    padding-right: 5px;
-}
-
-.playlists>div>img{
-    z-index: 20;
-}
-
-.playlist>div>div{
-    overflow: hidden;
-}
-
-
-
-
-#playlists2{
-    margin-top: 50px;
-    width: 100%;
-    flex: 1;
-    gap: 16px;          /* espace entre les enfants */
-    overflow-y: auto;   /* scroll vertical */
-}
-
-#playlistEditing{
+.ms-pl__grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: var(--ms-space-5) var(--ms-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-#playlistEditing .playlists{
-  position: relative;
-}
-.close-btn {
-  position: absolute;
-  top: 10px;
-  right: 0;
-
-  width: 32px;
-  height: 32px;
-
-  border: none;
-  border-radius: 50%;
-
-  background: red;
-  color: white;
-
-  font-size: 22px;
-  font-weight: bold;
-  line-height: 32px;
-
-  cursor: pointer;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  pointer-events: all;
+.ms-pl__tile {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
-.close-btn:hover {
-  background: darkred;
+.ms-pl__tile .ms-pl__cover {
+    transition: transform 0.12s ease-out;
+}
+
+.ms-pl__tile:active .ms-pl__cover {
+    transform: perspective(600px) rotateY(var(--tilt-x, 0deg)) rotateX(var(--tilt-y, 0deg)) scale(0.97);
+}
+
+.ms-pl__tile-name {
+    margin-top: 10px;
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color var(--ms-dur-fast);
+}
+
+.ms-pl__tile:hover .ms-pl__tile-name {
+    color: var(--ms-orange);
+}
+
+.ms-pl__tile-count {
+    color: var(--ms-text-dim);
+    font-size: var(--ms-fs-small);
+}
+
+/* ---------- pochette : mosaïque, image seule ou lettre ---------- */
+.ms-pl__cover {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--ms-surface);
+}
+
+.ms-pl__cover.is-mosaic {
+    grid-template-columns: 1fr 1fr;
+}
+
+.ms-pl__cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ms-pl__letter {
+    align-self: end;
+    padding: 0 14px 6px;
+    font-size: 72px;
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+
+/* ---------- détail ---------- */
+.ms-pl__detail {
+    animation: ms-pl-turn var(--ms-dur-slow) var(--ms-ease);
+}
+
+@keyframes ms-pl-turn {
+    from { opacity: 0; transform: translateX(48px); }
+    to { opacity: 1; transform: none; }
+}
+
+.ms-pl__head {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: end;
+    gap: var(--ms-space-6);
+    margin: var(--ms-space-4) 0 var(--ms-space-6);
+}
+
+.ms-pl__cover--large .ms-pl__letter {
+    font-size: 110px;
+}
+
+.ms-pl__name {
+    margin: 0;
+    font-size: clamp(36px, 5vw, 60px);
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    overflow-wrap: anywhere;
+}
+
+.ms-pl__count {
+    margin-top: var(--ms-space-2);
+    color: var(--ms-text-dim);
+    font-size: 16px;
+}
+
+.ms-pl__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ms-space-3);
+    margin-top: var(--ms-space-5);
+}
+
+/* titres : liste compacte, deux colonnes sur grand écran */
+.ms-pl__tracks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: var(--ms-space-3) var(--ms-space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ms-pl__track {
+    display: flex;
+    align-items: center;
+    gap: var(--ms-space-3);
+    min-width: 0;
+}
+
+.ms-pl__track-cover {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    background: var(--ms-surface);
+}
+
+.ms-pl__track-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ms-pl__track-title,
+.ms-pl__track-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ms-pl__track-title {
+    font-size: 15px;
+    line-height: 1.3;
+}
+
+.ms-pl__track-artist {
+    color: var(--ms-text-dim);
+    font-size: var(--ms-fs-small);
+}
+
+/* ---------- création ---------- */
+.ms-pl__label {
+    margin-bottom: -6px;
+    color: var(--ms-text-dim);
+    font-size: var(--ms-fs-small);
+}
+
+/* ---------- mobile ---------- */
+@media (max-width: 900px) {
+    .ms-pl__grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: var(--ms-space-4) var(--ms-space-3);
+    }
+
+    .ms-pl__head {
+        grid-template-columns: 120px minmax(0, 1fr);
+        gap: var(--ms-space-4);
+    }
+
+    .ms-pl__cover--large .ms-pl__letter {
+        font-size: 64px;
+    }
+
+    .ms-pl__tracks {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .ms-pl__head {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ms-pl__cover--large {
+        width: 160px;
+    }
 }
 </style>

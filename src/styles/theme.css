@@ -101,6 +101,13 @@ p {
 
 /* ---------- composants partagés ---------- */
 
+.ms-btn,
+.ms-btn-circle,
+.ms-field,
+.ms-dialog {
+  box-sizing: border-box;
+}
+
 /* bouton texte à contour (style barre d'application Metro) */
 .ms-btn {
   display: inline-flex;
@@ -145,6 +152,42 @@ p {
 .ms-btn-circle--sm { width: 34px; height: 34px; border-color: var(--ms-line); color: var(--ms-text-dim); }
 .ms-btn-circle--sm svg { width: 14px; height: 14px; }
 .ms-btn-circle--sm:hover { background: transparent; border-color: var(--ms-orange); color: var(--ms-orange); }
+
+.ms-btn:disabled,
+.ms-btn-circle:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* bouton texte discret (retour, liens secondaires) */
+.ms-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ms-text-dim);
+  font-size: 14px;
+  font-weight: var(--ms-fw-bold);
+  cursor: pointer;
+  transition: color var(--ms-dur-fast);
+}
+.ms-link svg { width: 16px; height: 16px; fill: currentColor; }
+.ms-link:hover { color: var(--ms-white); }
+
+/* texte lu par les lecteurs d'écran mais invisible */
+.ms-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* champ de saisie et liste déroulante */
 .ms-field {

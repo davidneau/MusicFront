@@ -61,7 +61,23 @@ export default ({
                 }
             })
         },
+        // Au premier appui sur une flèche, place le focus sur la page active de la navigation
+        wakeKeyboardFocus() {
+            const items = [...document.querySelectorAll('.ms-pivot__item')]
+            const active = items.findIndex(item => item.getAttribute('aria-current') === 'page')
+            const index = active === -1 ? 0 : active
+            if (!items[index]) return false
+            this.tv.focusedIndex = index + 1
+            this.tv.inMenu = true
+            items[index].focus()
+            return true
+        },
         handleKey(event) {
+            const arrows = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']
+            if (arrows.includes(event.key) && document.activeElement === document.body && this.wakeKeyboardFocus()) {
+                event.preventDefault()
+                return
+            }
             if (event.key === 'ArrowRight') {
                 this.tv.right()
             }
@@ -88,8 +104,7 @@ export default ({
     },
     mounted(){
         console.log("userconnectd", this.userStore.userConnected)
-        // absent quand l'utilisateur n'est pas connecté (page de connexion)
-        document.getElementById("Menu1")?.focus()
+        // le focus n'est plus posé au chargement : voir wakeKeyboardFocus()
         window.addEventListener('keydown', this.handleKey)
     }
 });
