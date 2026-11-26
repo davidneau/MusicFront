@@ -69,78 +69,9 @@ export default ({
 
 <style scopped>
 
-html, body, #app, v-app, v-main{
-    height: 100%;
-}
-
-html{
-    background-color: aliceblue;
-}
-
 .canBeFocused:focus {
     background-color: pink;
 }
-
-.loaderLogo {
-    display: none;
-    width: 48px;
-    height: 48px;
-    border: 5px solid rgba(0, 0, 0, 0.1);
-    border-top-color: #6366f1; /* indigo / supabase vibe */
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-
-.playerFullScreen{
-    width: 100% !important;
-    height: calc(100% - 60px) !important;
-    top: 0;
-    left: 0 !important;
-    bottom: 0 !important;
-    right: 0 !important;
-}
-
-#blur{
-    width: 100vw;
-    height: 100vh;
-    background-color: black;
-    position: absolute;
-    z-index: 2;
-    opacity: 0.5;
-    filter: blur(100px);
-    display: none;
-}
-
-.playerMiniature{
-    top: 78vh !important;
-    left: 50vw !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 50vw !important;
-    height: 20vh !important;
-    position: absolute;
-}
-
-.playerMiniatureMobile{
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 100% !important;
-    height: 100% !important;
-    overflow-y: auto;
-}
-
 
 
 #historique{
@@ -181,15 +112,6 @@ html{
 
     #searchResult>div{
         width: 30%;
-    }
-
-    .playerMiniature{
-        width: 20vw !important;
-        left: 78vw !important;
-    }
-
-    .playerMiniature #player{
-        flex: 0 0 100%
     }
 }
 </style>

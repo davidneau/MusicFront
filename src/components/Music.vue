@@ -1,18 +1,19 @@
 <template>
-    <div class="musicDiv btn-menu">
-        <div @click="handleClick" class="flexRow mainDivMusic">
-            <img v-if="img == 'https://upload.wikimedia.org/wikipedia/commons/9/97/Music_-_The_Noun_Project.svg'" style='filter: invert(1);' :src=img height="60px" width="60px">
-            <img v-else :src=img height="60px" width="60px" referrerpolicy="no-referrer">
-            <div class="textMusicDiv">
-                <h2>{{ title }}</h2>
-                <h3>{{ artist }}</h3>
-                <h3>{{ album }}</h3>
-            </div>
-        </div>
-        <button v-if="btnATP" class="toprightgreen" @click="open_amtp_popup_fct">+</button>
+    <div class="ms-track">
+        <button type="button" class="ms-track__main" @click="handleClick">
+            <img v-if="img == 'https://upload.wikimedia.org/wikipedia/commons/9/97/Music_-_The_Noun_Project.svg'" class="ms-track__cover is-placeholder" :src="img" alt="" width="56" height="56">
+            <img v-else class="ms-track__cover" :src="img" alt="" width="56" height="56" referrerpolicy="no-referrer">
+            <span class="ms-track__text">
+                <span class="ms-track__title">{{ title }}</span>
+                <span class="ms-track__artist">{{ artist }}</span>
+                <span v-if="album" class="ms-track__album">{{ album }}</span>
+            </span>
+        </button>
+        <button v-if="btnATP" type="button" class="ms-btn-circle ms-btn-circle--sm" :aria-label="'Ajouter ' + title + ' à une playlist'" @click="open_amtp_popup_fct">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v14h-2z M5 11h14v2H5z"/></svg>
+        </button>
     </div>
 </template>
-
 
 <script>
 /* import { getMusic } from '@/api'; */
@@ -49,76 +50,73 @@ export default ({
 });
 </script>
 
-<style>
-.textMusicDiv{
-    max-width: calc(100% - 60px);
+<style scoped>
+.ms-track {
+    display: flex;
+    align-items: center;
+    gap: var(--ms-space-3);
+    min-width: 0;
 }
 
-.textMusicDiv>h2{
-    overflow: hidden;
-    white-space: nowrap;
-    transition: transform 0.5s linear;
-}
-
-.textMusicDiv>h3{
-    overflow: hidden;
-    white-space: nowrap;
-    transition: transform 0.5s linear;
-}
-
-/* .textMusicDiv:hover h2 {
-    animation: scroll-text 5s linear forwards;
-}
-
-.textMusicDiv:hover h3 {
-    animation: scroll-text 5s linear forwards;
-} */
-
-.mainDivMusic{
-    width: 80%;
-    justify-content: flex-start !important;
-}
-
-.toprightgreen{
-    position: relative;
-    top: -30px;
-    right: -30px;
-    aspect-ratio: 1.0;
-    border-radius: 50%;
-    color: white;
-    background-color: green;
+.ms-track__main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--ms-space-3);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
     cursor: pointer;
 }
 
-.flexRow{
+.ms-track__main:active {
+    transform: scale(0.98);
+}
+
+.ms-track__cover {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    background: var(--ms-surface);
+}
+
+.ms-track__cover.is-placeholder {
+    padding: 12px;
+    filter: invert(1);
+    opacity: 0.6;
+}
+
+.ms-track__text {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    min-width: 0;
 }
 
-.musicDiv{
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    margin: 10px;
+.ms-track__title,
+.ms-track__artist,
+.ms-track__album {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.musicDiv img{
-    margin-right: 10px;
+.ms-track__title {
+    font-size: 16px;
+    line-height: 1.25;
+    transition: color var(--ms-dur-fast);
 }
 
-.musicDiv h2,h3{
-    margin: 0px;
+.ms-track__main:hover .ms-track__title {
+    color: var(--ms-orange);
 }
 
-@keyframes scroll-text {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-100%);
-  }
+.ms-track__artist,
+.ms-track__album {
+    color: var(--ms-text-dim);
+    font-size: var(--ms-fs-small);
 }
 </style>

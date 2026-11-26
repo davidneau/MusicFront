@@ -1,31 +1,31 @@
 <template>
-  <div id="mainDescription">
-    <div>
-        <div class="loaderLogo" id="logoDesc"></div>
-    </div>
+  <div id="mainDescription" class="ms-desc">
+    <h1 class="ms-desc__title">{{ Title }}</h1>
+    <p class="ms-desc__artist">{{ Artist }}</p>
+
     <!-- Onglets -->
-    <div class="tabs-header">
+    <div class="ms-desc__tabs" role="tablist">
       <button
         v-for="tab in tabs"
         :key="tab"
-        :class="['tab-btn', 'active' && activeTab === tab ]"
+        role="tab"
+        :aria-selected="activeTab === tab"
+        :class="['ms-desc__tab', { 'is-active': activeTab === tab }]"
         @click="activeTab = tab"
       >
-        {{ tab }}
+        {{ tabLabels[tab] }}
       </button>
     </div>
 
     <!-- Contenu -->
     <div class="tabs-content">
-        <div v-show="activeTab === 'Lyrics'" id="LyricsTab">
-            <h1>{{ Title }}</h1>
-            <h3>{{ Artist }}</h3>
-            <div id="Lyrics"></div>
+        <div v-show="activeTab === 'Lyrics'" id="LyricsTab" class="ms-desc__panel">
+            <div class="loaderLogo" id="logoDesc"></div>
+            <div id="Lyrics" class="ms-desc__lyrics"></div>
         </div>
     </div>
   </div>
 </template>
-
 <script>
 import { getLyrics } from '@/api';
 
@@ -37,7 +37,8 @@ export default {
             Title: "",
             Artist: "",
             activeTab: "Lyrics",
-            tabs: ['Lyrics'] /* , 'Infos', 'Album', 'Concerts' */
+            tabs: ['Lyrics'], /* , 'Infos', 'Album', 'Concerts' */
+            tabLabels: { Lyrics: 'paroles' }
         };
     },
     methods: {
@@ -64,93 +65,56 @@ window.onYouTubeIframeAPIReady = function() {
 };
 </script>
 
-<style>
-
-#mainDescription{
-    position: relative;
-    z-index: 2;
-    margin-top: 0;
-    background-color: black;
-    color: white;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    max-height: 50%;
-    flex: 0 0 50%;
+<style scoped>
+.ms-desc {
+    min-width: 0;
 }
 
-.tabs-content{
-    width: 100%;
-    max-height: 92%;
-}
-
-.tabs-header {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    max-height: 8%;
-    width: 100%;
-}
-
-.tab-btn {
-  position: relative;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  color: #0ff;
-  background: transparent;
-  border: 2px solid #0ff;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: 0.25s ease;
-  text-transform: uppercase;
-
-  /* Glow */
-  box-shadow: 0 0 8px #0ff, inset 0 0 8px #0ff;
-}
-
-.tab-btn:hover {
-  color: #fff;
-  background: rgba(0, 255, 255, 0.1);
-  box-shadow: 0 0 15px #0ff, inset 0 0 15px #0ff;
-  transform: translateY(-2px);
-}
-
-.tab-btn.active {
-  color: #000;
-  background: #0ff;
-  box-shadow: 0 0 20px #0ff, inset 0 0 20px #0ff;
-}
-
-
-#LyricsTab{
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    max-height: 100%;
-}
-
-#LyricsTab h1,h2,h3{
+.ms-desc__title {
     margin: 0;
-    flex: 0 0 10%;
+    font-size: var(--ms-fs-title);
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: var(--ms-tracking-tight);
+    line-height: 1.05;
 }
 
-
-#Lyrics{
-    overflow: auto;
-    max-height: 80%;
+.ms-desc__artist {
+    margin-top: var(--ms-space-1);
+    color: var(--ms-text-dim);
+    font-size: 18px;
 }
 
-@media screen and (min-width: 428px)  {
-    #mainDescription{
-        margin-top: 10px;
-        height: calc(100% - 10px);
-        background-color: rgba(0, 255, 255, 0);
-        flex: 0 0 25%;
-        height: 100%;
-        max-height: 100%;
-    }
+.ms-desc__tabs {
+    display: flex;
+    gap: 22px;
+    margin-top: var(--ms-space-6);
 }
 
+.ms-desc__tab {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ms-text-faint);
+    font-size: var(--ms-fs-section);
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.02em;
+    cursor: pointer;
+}
+
+.ms-desc__tab.is-active {
+    color: var(--ms-white);
+}
+
+.ms-desc__panel {
+    position: relative;
+    min-height: 80px;
+    margin-top: var(--ms-space-3);
+}
+
+.ms-desc__lyrics {
+    max-width: 60ch;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 16px;
+    line-height: 1.7;
+}
 </style>

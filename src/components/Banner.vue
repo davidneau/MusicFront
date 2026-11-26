@@ -1,57 +1,26 @@
 <template>
-    <div id="bannerSearch">
-        <div id="divLogo" style="height: 100%;">
-            <img src="../../assets/logo.png" style="height: 100%;">
+    <header class="ms-header">
+        <div class="ms-header__top">
+            <router-link v-if="userStore.userConnected" to="/home" class="ms-wordmark">music<span>stream</span></router-link>
+            <span v-else class="ms-wordmark">music<span>stream</span></span>
+
+            <form v-if="userStore.userConnected" class="ms-search" role="search" @submit.prevent="searching()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-5-5" /></svg>
+                <input type="search" id="search" ref="searchInput" placeholder="rechercher un titre, un artiste" aria-label="Rechercher un titre ou un artiste">
+            </form>
         </div>
-        <div id="searchDiv" v-if="userStore.userConnected">
-            <input type="text" id="search" @keyup.enter="searching()" ref="searchInput" value="" placeholder="Rechercher un titre, un artiste…">
-            <svg @click="searching()" class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black">
-                <path d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
-            </svg>
-        </div>
-        <div id="buttonsMenu">
-            <router-link v-if="userStore.userConnected" style="justify-content: space-around;text-decoration: none;" to="/playlist">
-                <button id="Menu1" class="btn-menu btn-menu-banner" style="padding: 8px 16px;">
-                    <img src="../../assets/playlist.png" style="height: 40px;">
-                    <p v-if="device=='Desktop'" style="font-size: 20px; font-weight: bold; margin-left: 10px;">Playlist</p>
-                </button>
-            </router-link>
-            <router-link v-if="userStore.userConnected" to="/home" style="justify-content: space-around; text-decoration: none;">
-                <button id="Menu2" class="btn-menu btn-menu-banner" style="padding: 8px 16px;">
-                    <img src="../../assets/menu.png" style="height: 40px;">
-                    <p v-if="device=='Desktop'" style="font-size: 20px; font-weight: bold; margin-left: 10px;">Menu</p>
-                </button>
-            </router-link>
-            <router-link v-if="userStore.userConnected" style="justify-content: space-around;text-decoration: none;" to="/profil">
-                <button id="Menu3" class="btn-menu btn-menu-banner" style="padding: 8px 16px;">
-                    <img src="../../assets/profil.png" style="height: 40px;">
-                    <p v-if="device=='Desktop'" style="font-size: 20px; font-weight: bold; margin-left: 10px;">Profil</p>
-                </button>
-            </router-link>
-        </div>
-        <button @click="showMenu = true" v-show="device == 'Mobile'">Menu</button>
-    </div>
-        
-    <div id="buttonsMenuMobile" class="flexCol" v-show="device == 'Mobile' && showMenu">
-        <router-link v-if="userStore.userConnected" style="justify-content: space-around;text-decoration: none;" to="/playlist" @click="showMenu = false">
-            <button class="btn-menu btn-menu-banner" id="btn-playlist" style="padding: 8px 16px;">
-                <img src="../../assets/playlist.png" style="height: 40px;">
-                <p style="font-size: 20px; font-weight: bold; margin-left: 10px;">Playlist</p>
-            </button>
-        </router-link>
-        <router-link v-if="userStore.userConnected" to="/home" style="justify-content: space-around; text-decoration: none;"  @click="showMenu = false">
-            <button class="btn-menu btn-menu-banner" id="btn-menu" style="padding: 8px 16px;">
-                <img src="../../assets/menu.png" style="height: 40px;">
-                <p style="font-size: 20px; font-weight: bold; margin-left: 10px;">Menu</p>
-            </button>
-        </router-link>
-        <router-link v-if="userStore.userConnected" style="justify-content: space-around;text-decoration: none;" to="/profil"  @click="showMenu = false">
-            <button class="btn-menu btn-menu-banner" id="btn-profil" style="padding: 8px 16px;">
-                <img src="../../assets/profil.png" style="height: 40px;">
-                <p style="font-size: 20px; font-weight: bold; margin-left: 10px;">Profil</p>
-            </button>
-        </router-link>
-    </div>
+
+        <!-- Navigation « pivot » : les ids Menu1..Menu3 servent à la navigation au clavier (store tv) -->
+        <nav v-if="userStore.userConnected" class="ms-pivot" aria-label="Navigation principale">
+            <router-link
+                v-for="(item, index) in pivotItems"
+                :key="item.label"
+                :id="'Menu' + (index + 1)"
+                :to="item.to"
+                class="ms-pivot__item"
+            >{{ item.label }}</router-link>
+        </nav>
+    </header>
 </template>
 
 
@@ -63,10 +32,19 @@ export default ({
     name: "MusicPage",
     data() {
         return {
-            device: 'Desktop', 
-            showMenu: false,
             userStore: useUserStore(),
             tv: useTvStore(),
+        }
+    },
+    computed: {
+        pivotItems() {
+            const items = [
+                { label: 'accueil', to: '/home' },
+                { label: 'playlists', to: '/playlist' },
+                { label: 'profil', to: '/profil' },
+            ]
+            if (this.$route.name === 'search') items.push({ label: 'recherche', to: this.$route.fullPath })
+            return items
         }
     },
     methods: {
@@ -86,10 +64,10 @@ export default ({
         handleKey(event) {
             if (event.key === 'ArrowRight') {
                 this.tv.right()
-            } 
+            }
             if (event.key === 'ArrowLeft') {
                 this.tv.left()
-            } 
+            }
             if (event.key == "ArrowDown"){
                 this.tv.down()
             }
@@ -99,7 +77,7 @@ export default ({
             if (event.key == "Enter"){
                 this.tv.click()
             }
-        }  
+        }
     },
     watch: {
         userConnected(newVal) {
@@ -109,221 +87,130 @@ export default ({
         }
     },
     mounted(){
-        this.device = localStorage.getItem('device')
         console.log("userconnectd", this.userStore.userConnected)
-        document.getElementById("Menu1").focus()
+        // absent quand l'utilisateur n'est pas connecté (page de connexion)
+        document.getElementById("Menu1")?.focus()
         window.addEventListener('keydown', this.handleKey)
     }
 });
 </script>
 
-<style>
-
-
-#searchDiv{
+<style scoped>
+.ms-header {
     position: relative;
+    z-index: 60;
+    padding: 18px var(--ms-gutter) 0;
+    background: var(--ms-black);
 }
 
-#searchDiv input{
-    width: 100%;
-    padding: 10px 44px 10px 16px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    font-size: 0.95rem;
+.ms-header__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ms-space-5);
+    min-height: 40px;
+}
+
+.ms-wordmark {
+    flex: none;
+    color: var(--ms-white);
+    font-size: 17px;
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.01em;
+    text-decoration: none;
+}
+
+.ms-wordmark span {
+    background: var(--ms-accent-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.ms-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(360px, 100%);
+    min-width: 0;
+    padding: 6px 2px;
+    border-bottom: 2px solid var(--ms-line);
+    transition: border-color var(--ms-dur-fast);
+}
+
+.ms-search:focus-within {
+    border-bottom-color: var(--ms-orange);
+}
+
+.ms-search svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--ms-text-dim);
+    stroke-width: 2;
+}
+
+.ms-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--ms-white);
+    font-size: var(--ms-fs-body);
     outline: none;
 }
 
-#searchDiv input::placeholder {
-  color: #888;
+.ms-search input::placeholder {
+    color: var(--ms-text-dim);
 }
 
-#searchDiv input:focus {
-  border-color: #00f0ff;
-  box-shadow: 10 10 8px rgba(0, 240, 255, 0.4);
+/* pivot : la page active en blanc, les autres en gris */
+.ms-pivot {
+    display: flex;
+    gap: 32px;
+    margin-top: 14px;
+    padding-bottom: 14px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
 }
 
-#buttonsMenu{
+.ms-pivot::-webkit-scrollbar {
     display: none;
 }
 
-#divLogo{
-    flex: 0 0 10%;
+.ms-pivot__item {
+    color: var(--ms-text-faint);
+    font-size: var(--ms-fs-pivot);
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    text-decoration: none;
+    transition: color var(--ms-dur);
 }
 
-#buttonsMenuMobile{
-    position: absolute;
-    top: 60px;
-    right: 0;
-    background-color: black;
-    width: 50vw;
-    border-radius: 0 0 0 15px;
-    border: 1px solid white;
-    z-index: 100000;
+.ms-pivot__item:hover {
+    color: rgba(255, 255, 255, 0.75);
 }
 
-#buttonsMenuMobile a{
-    margin: 10px;
-    width: 80%;
+.ms-pivot__item[aria-current="page"] {
+    color: var(--ms-white);
 }
 
-#buttonsMenuMobile a button{
-    width: 100%;
-}
-
-.search-icon {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  transform: translateY(-50%);
-  stroke: #aaa;
-  stroke-width: 2;
-  fill: none;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.btn-menu {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    padding: 8px 30px;
-    font-size: 16px;
-    color: white;
-    background: #0b0f1a;
-    border-radius: 40px;
-    border: none;
-    cursor: pointer;
-
-    box-shadow:
-        0 0 12px 2px rgba(120, 220, 255, 0.9),
-        0 0 12px 6px rgba(240, 147, 251, 0.8);
-}
-
-.btn-menu:hover {
-  box-shadow:
-    0 0 12px 4px rgba(120, 220, 255, 1),
-    0 0 12px 12px rgba(240, 147, 251, 1);
-}
-
-.btn-menu:focus {
-  box-shadow:
-    0 0 12px 4px rgba(120, 220, 255, 1),
-    0 0 12px 12px rgba(240, 147, 251, 1);
-}
-
-.btn-blue-glass {
-  padding: 5px;
-  font-size: 16px;
-  font-weight: 600;
-  color: white;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-
-  background: linear-gradient(
-    135deg,
-    #2196f3,
-    pink
-  );
-
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-
-  box-shadow:
-    0 8px 24px rgba(0, 150, 255, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    filter 0.2s ease;
-}
-
-.btn-menu-banner{
-    padding: 2px 15px !important;
-}
-
-
-@media screen and (min-width: 428px)  {
-    .btn-blue-glass {    
-        padding: 12px 28px;
+@media (max-width: 900px) {
+    .ms-header {
+        padding-top: 14px;
     }
 
-    #searchDiv{
-        position: relative;
-        width: 320px;
+    .ms-pivot {
+        gap: 22px;
+        margin-top: 10px;
+        padding-bottom: 10px;
     }
 
-    #divLogo{
-        flex: 0 0 30%;
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: start;
-        margin-left: 10px;
-    }
-
-    #buttonsMenu{
-        flex: 0 0 30%;
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        margin-right: 10px;
+    .ms-pivot__item {
+        font-size: 40px;
     }
 }
-
-.btn-blue-glass:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 14px 32px rgba(0, 150, 255, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  filter: brightness(1.08);
-}
-
-.btn-blue-glass:active {
-  transform: translateY(0);
-  box-shadow:
-    0 6px 14px rgba(0, 150, 255, 0.3);
-}
-
-.neon-btn-deco {
-    width: 44px;
-    height: 44px;
-    position: relative;
-    display: inline-block;
-    padding: 10px 10px;
-    color: #fff;
-    font-size: 18px;
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    background: linear-gradient(45deg, #00f0ff, #ff00f7);
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: 0.3s;
-    box-shadow: 0 0 10px #00f0ff, 0 0 20px #ff00f7, 0 0 30px #ff00f7;
-}
-
-.neon-btn-deco:hover {
-    box-shadow: 0 0 20px #00f0ff, 0 0 30px #ff00f7, 0 0 40px #ff00f7;
-}
-
-.neon-btn-deco::before {
-    content: '';
-    position: absolute;
-    background: linear-gradient(45deg, #00f0ff, #ff00f7);
-    border-radius: 15px;
-    filter: blur(10px);
-    opacity: 0.7;
-    z-index: -1;
-}
-
-p{
-    margin: 0;
-}
-
 </style>

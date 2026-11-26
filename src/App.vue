@@ -1,37 +1,50 @@
 <template>
-  <v-app>
+  <div class="ms-app" :class="'ms-app--player-' + playerState">
     <Banner ref="banner" @setSearchResult="setSearchResult" @switchUserConnected="switchUserConnected" :userConnected="userConnected"></Banner>
-    <v-main>
-        <router-view @playvideo="playvideo" 
-            @logout="logout"
-            @descriptionUpdate="descriptionUpdate" 
-            @changeplaylist="changeplaylist"
-            @switchUserConnected="switchUserConnected"
-            @reduire="reduire"
-            @displayPlaylist="displayPlaylist"
-            :device="device"
-            id="routerView"
-            v-slot="{ Component }">
-            <component :is="Component" ref="rv" />
-        </router-view>
-        <div id="divPlayer">
-            <button id="btn-reduire" @click="reduire">Réduire</button>
-            <Description :device="device" ref="description" @playvideo="playvideo" ></Description>
+    <main class="ms-main">
+        <!-- la clé relance l'animation « tourniquet » à chaque changement de page -->
+        <div id="routerView" class="ms-view" :key="$route.name">
+            <router-view @playvideo="playvideo"
+                @logout="logout"
+                @descriptionUpdate="descriptionUpdate"
+                @changeplaylist="changeplaylist"
+                @switchUserConnected="switchUserConnected"
+                @reduire="reduire"
+                @displayPlaylist="displayPlaylist"
+                :device="device"
+                v-slot="{ Component }">
+                <component :is="Component" ref="rv" />
+            </router-view>
+        </div>
+
+        <!-- lecteur : hidden (caché mais chargé), full (plein écran) ou mini (tuile flottante) -->
+        <section id="divPlayer" class="ms-player" :class="'ms-player--' + playerState" aria-label="Lecture en cours">
+            <div class="ms-player__ghost" aria-hidden="true">{{ nowPlaying.artist }}</div>
             <YoutubePlayer
-                ref="youtubePlayer" 
-                id="player" 
-                :device="device" 
-                @playvideo="playvideo" 
-                @close="close" 
-                @reduire="reduire" 
+                ref="youtubePlayer"
+                id="player"
+                :device="device"
+                @playvideo="playvideo"
+                @close="close"
+                @reduire="reduire"
                 @agrandir="agrandir"
                 @descriptionUpdate="descriptionUpdate"
             />
+            <div class="ms-player__mini">
+                <div class="ms-player__mini-text">
+                    <p class="ms-player__mini-title">{{ nowPlaying.title }}</p>
+                    <p class="ms-player__mini-artist">{{ nowPlaying.artist }}</p>
+                </div>
+                <button class="ms-btn-circle ms-btn-circle--sm" aria-label="Agrandir le lecteur" @click="agrandir">
+                    <svg viewBox="0 0 24 24"><path d="M4 4h7v2H7.4l4.3 4.3-1.4 1.4L6 7.4V11H4zm16 16h-7v-2h3.6l-4.3-4.3 1.4-1.4 4.3 4.3V13h2z"/></svg>
+                </button>
+            </div>
+            <Description :device="device" ref="description" @playvideo="playvideo" ></Description>
             <SuggestionsPanel ref="sugg" @playvideo="playvideo"></SuggestionsPanel>
-        </div>
-        <AddMusicToPlaylistPopup v-show="showAddPlaylistPopup" @closePopup="closePopup" :music_id="music_id" ref="amtp"></AddMusicToPlaylistPopup>
-    </v-main>
-  </v-app>
+        </section>
+    </main>
+    <AddMusicToPlaylistPopup v-show="showAddPlaylistPopup" @closePopup="closePopup" :music_id="music_id" ref="amtp"></AddMusicToPlaylistPopup>
+  </div>
 </template>
 
 <script>
@@ -77,7 +90,9 @@ export default {
         enchainement_music: 0,
         showAddPlaylistPopup: false,
         music_id: "",
-        playlistStore: usePlaylistStore()
+        playlistStore: usePlaylistStore(),
+        playerState: "hidden", // hidden | full | mini
+        nowPlaying: { title: "", artist: "" }
     }),
     methods: {
         openAddMusicToPlaylistPopup(music_id){
@@ -93,6 +108,7 @@ export default {
         descriptionUpdate(payload){
 
             console.log("descriptionUpdate", payload)
+            this.nowPlaying = { title: payload.title || "", artist: payload.artist || "" }
             this.$refs.description.Title = payload.title
             this.$refs.description.Artist = payload.artist
             this.$refs.description.setLyrics()
@@ -105,7 +121,6 @@ export default {
             document.getElementById("Lyrics").innerText = ""
             document.getElementById("logoDesc").style.display = "block"
             document.getElementById("logoSugg").style.display = "block"
-            document.getElementById("divPlayer").style.display = "flex"
             console.log("playvideo", payload)
             console.log(payload.id == "none")
             if (payload.id == "automatic" && this.playlist != []){
@@ -119,8 +134,7 @@ export default {
             }
             if (payload.from == "search" || payload.from == "histo"){
                 this.$refs.youtubePlayer.playlistLoaded = false
-                document.getElementById("divPlayer").style.visibility = "visible"
-                document.getElementById("player").style.visibility = "visible"
+                this.showPlayer()
             }
             if (payload.from == "search" || payload.from == "histo" || payload.from == "suggestion"){
                 this.agrandir()
@@ -135,8 +149,8 @@ export default {
                         const j = Math.floor(Math.random() * (i + 1));
                         [payload.playlist[i], payload.playlist[j]] = [payload.playlist[j], payload.playlist[i]];
                     }
-                    
-                    document.getElementById("divPlayer").style.visibility = "visible"
+
+                    this.showPlayer()
                     this.$refs.youtubePlayer.player.loadPlaylist(payload.playlist);
                     this.agrandir()
                 } else {
@@ -145,7 +159,6 @@ export default {
                     if (payload.from == "search" || payload.from == "histo") {
                         console.log("id", payload)
                         videoName = payload.title + " " + payload.artist
-                        document.getElementById("youtube-player").style.visibility = "visible"
                         //this.$refs.youtubePlayer.playNewVideo(payload.id, videoName, payload.from, payload.title, payload.artist)
                         this.$refs.youtubePlayer.setVideoName(payload.title + " " + payload.artist)
                     }
@@ -159,7 +172,7 @@ export default {
                                 this.enchainement_music = 0;
                             }
                             console.log("reponse de GetSimilarTrack : ", response.data)
-                            document.getElementById("divPlayer").style.visibility = "visible"
+                            this.showPlayer()
                             //this.$refs.youtubePlayer.setVideoName(response.data.music["Title"] + " " + response.data.music["Artist"])
                             if (payload.id_clip && payload.id_clip != "Not found") this.playlist = [payload.id_clip]
                             else this.playlist = [payload.id]
@@ -183,28 +196,19 @@ export default {
         changeplaylist(payload){
             this.$refs.youtubePlayer.setPlayList(payload.playlist);
         },
+        // Affiche le lecteur en plein écran s'il était caché (sinon garde son mode actuel)
+        showPlayer(){
+            if (this.playerState === "hidden") this.playerState = "full"
+        },
         agrandir(){
-            console.log("agrandir")
-            document.getElementById("divPlayer").classList.add("playerFullScreen")
-            document.getElementById("divPlayer").classList.remove("playerMiniature")
-            if (this.device == 'Desktop') document.getElementById("divPlayer").style.top = "60px"
-            document.getElementById("mainDescription").style.display = "flex"
-            document.getElementById("mainSuggestion").style.display = "flex"
-            document.getElementById("btn-reduire").style.visibility = "visible"
-            document.getElementById("btn-agrandir").style.visibility = "hidden"
+            this.playerState = "full"
         },
         reduire(){
-            console.log("reduire")
-            document.getElementById("divPlayer").classList.remove("playerFullScreen")
-            document.getElementById("divPlayer").classList.add("playerMiniature")
-            document.getElementById("mainDescription").style.display = "none"
-            document.getElementById("mainSuggestion").style.display = "none"
-            document.getElementById("btn-reduire").style.visibility = "hidden"
-            document.getElementById("btn-agrandir").style.visibility = "visible"
+            // un lecteur caché reste caché (ex. en quittant l'accueil sans musique)
+            if (this.playerState !== "hidden") this.playerState = "mini"
         },
         close(){
-            document.getElementById("divPlayer").style.visibility = "hidden"
-            document.getElementById("player").style.visibility = "hidden"
+            this.playerState = "hidden"
             this.$refs.youtubePlayer.player.pauseVideo()
         },
         logout(){
@@ -309,6 +313,9 @@ export default {
         if (largeurEcran > 428) this.device = "Desktop"
         else this.device = "Mobile"
 
+        // changer de page réduit le lecteur en miniature
+        this.$router.afterEach(() => this.reduire())
+
         await getPlaylist2()
         .then((response) => {
             console.log("pl", response.data.Playlist)
@@ -323,114 +330,163 @@ export default {
 }
 </script>
 
-<style>
-body, html {
-  padding: 0;
-  margin: 0;
-}
-
-body {
+<style scoped>
+/* ---------- structure : bandeau en haut, contenu en dessous ---------- */
+.ms-app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* jamais plus large que l'écran */
+    grid-template-rows: auto minmax(0, 1fr);
     height: 100vh;
-    margin: 0;
+    height: 100dvh;
 }
 
-#playerAndDesc{
-    flex: 0 0 100%;
-    height: calc(100vh - 60px);
+.ms-main {
+    position: relative;
+    min-height: 0;
 }
 
-#routerView{
-    height: calc(100% - 60px);
-    max-height: 100%;
-    overflow: auto;
-}
-
-#btn-reduire{
-    position: absolute;
-    cursor: pointer;
-    z-index: 3;
-    top: 0;
-    right: 0;
-    z-index: 50;
-}
-
-#bannerSearch {
-    overflow: auto;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    background-color: black;
-    height: 60px;
-    position: sticky;
-    left: 0;
-    right: 0;
-    top: 0;
-    z-index: 1000;
-    box-shadow:
-    0 0 12px 2px rgba(120, 220, 255, 0.9),
-    0 0 12px 6px rgba(240, 147, 251, 0.8);
-}
-
-#playerFullScreen{
-    top: 60px;
-    left: 0;
-    right: 0;
-}
-
-#divPlayer{
-    flex-direction: column;
-    position: absolute;
-    top: 60px;
-    width: 100%;
-    height: calc(100% - 60px);
-    background-color: black;
-    overflow: hidden;
-    visibility: hidden;
-}
-
-#player{
+.ms-view {
+    box-sizing: border-box;
     height: 100%;
-    flex: 0 0 50%;
-    order: -1;
+    overflow-y: auto;
+    animation: ms-turnstile var(--ms-dur-slow) var(--ms-ease);
 }
 
-.flexCol{
+/* laisse de la place sous le contenu pour la tuile du lecteur */
+.ms-app--player-mini .ms-view {
+    padding-bottom: 300px;
+}
+
+@keyframes ms-turnstile {
+    from { opacity: 0; transform: translateX(60px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ---------- lecteur ---------- */
+.ms-player {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--ms-black);
+}
+
+/* caché mais toujours chargé : l'iframe YouTube doit rester dans la page */
+.ms-player--hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* plein écran : vidéo et paroles à gauche, suggestions à droite */
+.ms-player--full {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "video side"
+        "desc  side";
+    gap: var(--ms-space-5) var(--ms-space-7);
+    padding: var(--ms-space-1) var(--ms-gutter) 48px;
+}
+
+.ms-player--full > #player { grid-area: video; }
+.ms-player--full > .ms-desc { grid-area: desc; }
+.ms-player--full > .ms-sugg { grid-area: side; }
+
+.ms-player--full > :not(.ms-player__ghost) {
+    position: relative;
+    z-index: 1;
+}
+
+/* nom de l'artiste en géant, en fond */
+.ms-player__ghost {
+    display: none;
+}
+
+.ms-player--full > .ms-player__ghost {
+    display: block;
+    position: absolute;
+    left: -1vw;
+    bottom: -3vw;
+    z-index: 0;
+    color: rgba(255, 255, 255, 0.055);
+    font-size: 19vw;
+    font-weight: var(--ms-fw-bold);
+    letter-spacing: -0.05em;
+    line-height: 0.8;
+    text-transform: lowercase;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* miniature : tuile flottante en bas à droite */
+.ms-player__mini {
+    display: none;
+}
+
+.ms-player--mini {
+    inset: auto var(--ms-gutter) var(--ms-space-4) auto;
+    width: min(356px, calc(100% - 2 * var(--ms-gutter)));
+    overflow: hidden;
+    border-top: 3px solid var(--ms-magenta);
+    border-image: var(--ms-accent-gradient) 1;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--ms-line);
+}
+
+.ms-player--mini > .ms-desc,
+.ms-player--mini > .ms-sugg {
+    display: none;
+}
+
+.ms-player--mini :deep(.ms-yt__controls) {
+    display: none;
+}
+
+.ms-player--mini > .ms-player__mini {
     display: flex;
-    flex-direction: column;
-    justify-content: space-around;
     align-items: center;
+    gap: var(--ms-space-3);
+    padding: 10px 12px;
 }
 
-#btn-agrandir{
-    font-size: 20px;
-    background-color: black;
-    color: white;
+.ms-player__mini-text {
+    flex: 1;
+    min-width: 0;
 }
 
-#btn-reduire{
-    font-size: 16px;
-    background-color: black;
-    color: white;
+.ms-player__mini-title,
+.ms-player__mini-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
+.ms-player__mini-title {
+    font-size: 14px;
+    font-weight: var(--ms-fw-bold);
+}
 
+.ms-player__mini-artist {
+    color: var(--ms-text-dim);
+    font-size: var(--ms-fs-small);
+}
 
-@media screen and (min-width: 428px)  {
-    #playerAndDesc{
-        flex: 0 0 70%;
+/* ---------- mobile ---------- */
+@media (max-width: 900px) {
+    .ms-player--full {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        grid-template-areas:
+            "video"
+            "desc"
+            "side";
+        padding-top: 0;
     }
 
-    #player{
-        order: 0;
-        z-index: 100;
-        box-shadow:
-            8px 0 15px rgba(124, 252, 0, 0.6),   /* droite */
-            -8px 0 15px rgba(124, 252, 0, 0.6);   /* gauche */
-        }
-
-    #divPlayer{
-        flex-direction: row;
+    .ms-player--mini {
+        inset: auto var(--ms-gutter) var(--ms-space-3);
+        width: auto;
     }
 }
 </style>

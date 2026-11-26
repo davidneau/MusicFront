@@ -1,29 +1,37 @@
 <template>
-    <div style="position: relative;">
-        <div id="background">
+    <div class="ms-yt">
+        <div class="ms-yt__screen">
             <div class="loaderLogo" id="logoPlayer" style="display: block;"></div>
-        </div>
-        <button id="btn-agrandir" style="visibility: hidden;" @click="$emit('agrandir')">⛶</button>
-        <div id="youtube-player" style="z-index: 2; position: absolute;"></div>
-        <div id="subPlayer">
-            <div>
-                <button @click="previous">Prev</button>
-                <button @click="next">Next</button>
-            </div>
-            <button @click="showAddPlaylistPopup = true">Add to playlist</button>
+            <!-- remplacé par l'iframe de l'API YouTube -->
+            <div id="youtube-player"></div>
         </div>
 
-        <div class="playlistPopup" v-show="showAddPlaylistPopup" style="flex-direction: column; z-index: 100000;">
-            <h1>Add to playlist :</h1>
-            <select id="selectPlaylist">
-            </select>
-            <button @click="addSongToPlaylistYT">Ok</button>
+        <div class="ms-yt__controls">
+            <button class="ms-btn-circle" aria-label="Titre précédent" @click="previous">
+                <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+            </button>
+            <button class="ms-btn-circle" aria-label="Titre suivant" @click="next">
+                <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+            </button>
+            <button class="ms-btn" @click="showAddPlaylistPopup = true">ajouter à une playlist</button>
+            <button class="ms-btn ms-btn--quiet ms-yt__reduce" @click="$emit('reduire')">réduire</button>
         </div>
-        
-        <div v-if="showHumanPopup" class="human-popup-overlay">
-            <div class="human-popup">
-                <p>Cliquer pour continuer la lecture</p>
-                <button @click="resumeAfterHumanClick">OK</button>
+
+        <div class="ms-dialog" v-show="showAddPlaylistPopup" role="dialog" aria-labelledby="yt-add-title">
+            <h2 id="yt-add-title" class="ms-dialog__title">ajouter à une playlist</h2>
+            <select id="selectPlaylist" class="ms-field" aria-label="Playlist">
+            </select>
+            <div class="ms-dialog__actions">
+                <button class="ms-btn ms-btn--accent" @click="addSongToPlaylistYT">ajouter</button>
+                <button class="ms-btn ms-btn--quiet" @click="showAddPlaylistPopup = false">annuler</button>
+            </div>
+        </div>
+
+        <div v-if="showHumanPopup" class="ms-dialog" role="dialog" aria-labelledby="yt-pause-title">
+            <h2 id="yt-pause-title" class="ms-dialog__title">toujours là ?</h2>
+            <p class="ms-yt__dialog-text">La lecture est en pause.</p>
+            <div class="ms-dialog__actions">
+                <button class="ms-btn ms-btn--accent" @click="resumeAfterHumanClick">reprendre la lecture</button>
             </div>
         </div>
         <audio style='visibility: hidden' id="player" controls></audio>
@@ -376,95 +384,47 @@ window.onYouTubeIframeAPIReady = function () {
 };
 </script>
 
-<style>
-#background {
-  background-color: grey;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
+<style scoped>
+.ms-yt {
+    position: relative;
 }
 
-#youtube-player {
-  display: block;
-  width: 100%;
-  height: 90%;
+/* écran 16:9 sur toute la largeur de sa colonne */
+.ms-yt__screen {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--ms-surface);
 }
 
-#subPlayer {
+/* l'iframe est créée par YouTube, hors du scope du composant */
+.ms-yt__screen :deep(#youtube-player) {
     position: absolute;
-    bottom: 0;
-    right: 0;
-    left: 0;
-    top: 90%;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.ms-yt__controls {
     display: flex;
-    flex-direction: row;
-    justify-content: space-around;
+    flex-wrap: wrap;
     align-items: center;
-    background-color: black;
+    gap: var(--ms-space-3);
+    margin-top: var(--ms-space-4);
 }
 
-
-#subPlayer div{
-    flex: 0 0 30%;
-    display: flex;
-    flex-direction: row;
-    justify-content: space-around;
-    align-items: center;
+.ms-yt__reduce {
+    margin-left: auto;
 }
 
-#buttonDiv {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 20%;
-  height: 20px;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-around;
-  align-items: center;
+.ms-yt__dialog-text {
+    color: var(--ms-text-dim);
 }
 
-#buttonDiv button {
-  height: 20px;
-  width: 20px;
-  padding: 0;
-}
-
-#btn-agrandir {
-  z-index: 3;
-  cursor: pointer;
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-
-.human-popup-overlay{
+#player[controls] {
     position: absolute;
-    background-color: black;
-    border-radius: 15px;
-    border: 1px solid white;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 300px;
-    height: 100px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    align-items: center;
-    z-index: 10000;
-    color: white;
-}
-
-@media screen and (min-width: 428px) {
-  #buttonDiv {
-    top: -30px;
-  }
-
-  #buttonDiv {
-    width: 100px;
-  }
+    width: 0;
+    height: 0;
 }
 </style>
