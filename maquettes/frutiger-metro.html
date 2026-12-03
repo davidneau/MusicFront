@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MusicStream — maquettes Frutiger Metro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- base commune ---------- */
+:root {
+  --bg: #000;
+  --fg: #fff;
+  --dim: rgba(255,255,255,.45);
+  --faint: rgba(255,255,255,.12);
+  --accent: #1BA1E2;
+  --accent-fill: var(--accent);
+  --ease: cubic-bezier(.1,.9,.2,1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Open Sans", "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.app { position: relative; max-width: 1360px; margin: 0 auto; padding: 22px 40px 90px; z-index: 1; }
+
+/* bandeau */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { font-weight: 600; font-size: 15px; letter-spacing: .01em; }
+.brand span { color: var(--accent); }
+.search { display: flex; align-items: center; gap: 10px; width: min(360px, 55vw);
+  border-bottom: 2px solid var(--faint); padding: 6px 2px; }
+.search input { flex: 1; background: none; border: 0; color: var(--fg); font: inherit; font-size: 15px; outline: none; }
+.search input::placeholder { color: var(--dim); }
+.search:focus-within { border-color: var(--accent); }
+.search svg { width: 18px; height: 18px; stroke: var(--dim); fill: none; stroke-width: 2; }
+
+/* pivot */
+.pivot { display: flex; gap: 34px; margin: 26px 0 30px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.pivot button { font-size: 64px; font-weight: 300; line-height: 1; letter-spacing: -.02em; color: var(--dim);
+  transition: color .25s; }
+.pivot button[aria-current="page"] { color: var(--fg); }
+.pivot button:hover { color: rgba(255,255,255,.75); }
+
+/* hub */
+.hub { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; }
+.hub.turn { animation: turnstile .45s var(--ease); }
+@keyframes turnstile { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+
+h2.section { font-size: 30px; font-weight: 300; letter-spacing: -.01em; margin-bottom: 14px; }
+
+/* lecture en cours */
+.now { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 16px; }
+.video { position: relative; aspect-ratio: 16/9; background: linear-gradient(135deg, #2a3d66, #c86b4a); overflow: hidden; }
+.video::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,.55)); }
+.video .yt { position: absolute; left: 16px; bottom: 12px; z-index: 1; font-size: 13px; color: rgba(255,255,255,.8); }
+
+/* tuile vivante */
+.live { perspective: 900px; aspect-ratio: 1; align-self: start; }
+.live-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s var(--ease); }
+.live.flipped .live-inner { transform: rotateX(180deg); }
+.live-face { position: absolute; inset: 0; backface-visibility: hidden; padding: 12px; display: flex; flex-direction: column; justify-content: flex-end; }
+.live-front { background: linear-gradient(135deg, #2a3d66, #c86b4a); }
+.live-back { background: var(--accent-fill); transform: rotateX(180deg); }
+.live-back small { font-size: 12px; opacity: .85; }
+.live-back strong { font-weight: 600; font-size: 16px; line-height: 1.2; }
+.live-back span { font-size: 13px; opacity: .85; }
+
+.now-info { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.now-title { font-size: 40px; font-weight: 300; line-height: 1.05; letter-spacing: -.015em; }
+.now-artist { font-size: 18px; color: var(--dim); margin-top: 4px; }
+.progress { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--dim); }
+.bar { flex: 1; height: 4px; background: var(--faint); position: relative; }
+.bar i { position: absolute; inset: 0 62% 0 0; background: var(--accent-fill); }
+
+.controls { display: flex; align-items: center; gap: 14px; }
+.ctl { width: 48px; height: 48px; border: 2px solid var(--fg); border-radius: 50%; display: grid; place-items: center; transition: background .15s, color .15s; }
+.ctl svg { width: 18px; height: 18px; fill: currentColor; }
+.ctl:hover { background: var(--fg); color: var(--bg); }
+.ctl.main { width: 60px; height: 60px; }
+.ctl.main svg { width: 22px; height: 22px; }
+.add { font-size: 14px; padding: 10px 16px; border: 2px solid var(--fg); }
+.add:hover { background: var(--fg); color: var(--bg); }
+
+/* panneau de droite */
+.tabs { display: flex; gap: 22px; margin-bottom: 14px; }
+.tabs button { font-size: 30px; font-weight: 300; letter-spacing: -.01em; color: var(--dim); }
+.tabs button[aria-selected="true"] { color: var(--fg); }
+.list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.row { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; }
+.cover { aspect-ratio: 1; background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.row .t { font-size: 16px; line-height: 1.2; }
+.row .a { font-size: 13px; color: var(--dim); }
+.plus { width: 34px; height: 34px; border: 2px solid var(--dim); border-radius: 50%; display: grid; place-items: center; color: var(--dim); }
+.plus svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.4; }
+.plus:hover { border-color: var(--accent); color: var(--accent); }
+
+/* historique : panorama horizontal */
+.histo { grid-column: 1 / -1; }
+.strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+.tile { flex: 0 0 168px; scroll-snap-align: start; text-align: left; }
+.tile .cover { width: 100%; margin-bottom: 8px; transition: transform .15s; }
+.tile:active .cover { transform: scale(.97); }
+.tile .t { font-size: 15px; line-height: 1.2; }
+.tile .a { font-size: 13px; color: var(--dim); }
+
+/* ---------- variante B : Metro + Aero ---------- */
+body.v-b {
+  --bg: #01121b;
+  --accent: #36C9B4;
+  --accent-fill: linear-gradient(180deg, #6fe6d4 0%, #36C9B4 48%, #1f9f8d 52%, #2bb8a4 100%);
+  --dim: rgba(220,245,255,.5);
+  --faint: rgba(200,240,255,.16);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(54,201,180,.28), transparent 60%),
+    radial-gradient(900px 700px at -10% 110%, rgba(30,120,200,.30), transparent 60%),
+    linear-gradient(180deg, #02202e, #01121b 60%) #01121b;
+  background-attachment: fixed;
+}
+.bubbles { display: none; }
+body.v-b .bubbles { display: block; position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.bubbles i { position: absolute; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,.08) 22%, rgba(120,230,255,.06) 60%, rgba(255,255,255,.18) 100%);
+  border: 1px solid rgba(255,255,255,.18); }
+.bubbles i:nth-child(1) { width: 180px; height: 180px; right: 6%; top: 18%; }
+.bubbles i:nth-child(2) { width: 70px; height: 70px; right: 22%; top: 8%; }
+.bubbles i:nth-child(3) { width: 140px; height: 140px; left: -60px; top: 38%; }
+
+body.v-b .video, body.v-b .live-face, body.v-b .cover { border-radius: 6px; }
+body.v-b .video, body.v-b .live-front, body.v-b .tile .cover, body.v-b .row .cover { box-shadow: 0 8px 24px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.22); }
+/* reflet en haut de chaque surface */
+body.v-b .video::before, body.v-b .live-face::before, body.v-b .tile .cover::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 48%; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,.05)); pointer-events: none; z-index: 1; }
+body.v-b .tile .cover { position: relative; }
+body.v-b .live-back { color: #022; }
+body.v-b aside {
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+  border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 16px 16px 18px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); align-self: start; }
+body.v-b .ctl { border: 1px solid rgba(255,255,255,.35);
+  background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.06) 50%, rgba(255,255,255,0) 51%, rgba(255,255,255,.10));
+  box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+body.v-b .ctl.main { background: var(--accent-fill); color: #022; border-color: rgba(255,255,255,.6); box-shadow: 0 0 22px rgba(54,201,180,.45); }
+body.v-b .ctl:hover { color: var(--fg); filter: brightness(1.15); }
+body.v-b .ctl.main:hover { color: #022; }
+body.v-b .add { border: 1px solid rgba(255,255,255,.35); border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 50%, rgba(255,255,255,0) 51%, rgba(255,255,255,.08)); }
+body.v-b .add:hover { color: var(--fg); filter: brightness(1.2); }
+body.v-b .bar { height: 8px; border-radius: 999px; box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+body.v-b .bar i { border-radius: 999px; box-shadow: 0 0 10px rgba(54,201,180,.6); }
+body.v-b .pivot button[aria-current="page"] { text-shadow: 0 0 24px rgba(54,201,180,.45); }
+body.v-b .search { border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 7px 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03)); }
+
+/* ---------- variante C : Zune ---------- */
+body.v-c {
+  --accent: #EC008C;
+  --accent-fill: linear-gradient(90deg, #EC008C, #F7941D);
+  --dim: rgba(255,255,255,.4);
+}
+.ghost { display: none; }
+body.v-c .ghost {
+  display: block; position: fixed; left: -2vw; bottom: -4vw; z-index: 0; pointer-events: none;
+  font-size: 19vw; font-weight: 600; line-height: .8; letter-spacing: -.05em; white-space: nowrap;
+  color: rgba(255,255,255,.055); }
+body.v-c .pivot button { font-weight: 600; letter-spacing: -.035em; }
+body.v-c .now-title { font-weight: 600; letter-spacing: -.03em; font-size: 46px; }
+body.v-c h2.section, body.v-c .tabs button { font-weight: 600; letter-spacing: -.02em; font-size: 26px; }
+body.v-c .ctl { border-color: rgba(255,255,255,.55); }
+body.v-c .ctl.main { border: 0; background: var(--accent-fill); }
+body.v-c .ctl.main:hover { color: var(--fg); filter: brightness(1.1); }
+body.v-c .add { border-color: rgba(255,255,255,.55); }
+body.v-c .bar { height: 3px; }
+body.v-c .plus:hover { border-color: #F7941D; color: #F7941D; }
+body.v-c .live-back { background: var(--accent-fill); }
+body.v-c .tile { flex-basis: 200px; }
+
+/* ---------- sélecteur de maquette (hors design) ---------- */
+.switch { position: fixed; right: 16px; bottom: 16px; z-index: 10; display: flex; gap: 4px; padding: 4px;
+  background: #fff; color: #000; font-size: 13px; box-shadow: 0 4px 18px rgba(0,0,0,.5); }
+.switch button { color: #000; padding: 6px 10px; }
+.switch button[aria-pressed="true"] { background: #000; color: #fff; }
+
+/* ---------- mobile ---------- */
+@media (max-width: 900px) {
+  .app { padding: 16px 18px 90px; }
+  .hub { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .pivot { gap: 22px; margin: 18px 0 20px; }
+  .pivot button { font-size: 44px; }
+  .now { grid-template-columns: minmax(0, 1fr); }
+  .live { display: none; }
+  .now-title, body.v-c .now-title { font-size: 30px; }
+  .brand { display: none; }
+  .search { width: 100%; }
+  .tile, body.v-c .tile { flex-basis: 132px; }
+  body.v-b aside { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body class="v-a">
+<div class="bubbles" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="ghost" aria-hidden="true">empire of the sun</div>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">music<span>stream</span></div>
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+      <input type="search" placeholder="rechercher un titre, un artiste" aria-label="Rechercher un titre ou un artiste">
+    </label>
+  </header>
+
+  <nav class="pivot" aria-label="Navigation">
+    <button aria-current="page">accueil</button>
+    <button>playlists</button>
+    <button>profil</button>
+  </nav>
+
+  <main class="hub" id="hub">
+    <section aria-label="Lecture en cours">
+      <div class="now">
+        <div class="video"><span class="yt">vidéo YouTube</span></div>
+        <div class="live" id="live" aria-hidden="true">
+          <div class="live-inner">
+            <div class="live-face live-front"></div>
+            <div class="live-face live-back">
+              <small>à suivre</small>
+              <strong>Midnight City</strong>
+              <span>M83</span>
+            </div>
+          </div>
+        </div>
+        <div class="progress"><span>1:24</span><div class="bar"><i></i></div><span>3:18</span></div>
+        <div class="now-info">
+          <div>
+            <h1 class="now-title">Walking on a Dream</h1>
+            <p class="now-artist">Empire of the Sun</p>
+          </div>
+          <div class="controls">
+            <button class="ctl" aria-label="Titre précédent"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+            <button class="ctl main" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+            <button class="ctl" aria-label="Titre suivant"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+            <button class="add">ajouter à une playlist</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="sugg">suggestions</button>
+        <button role="tab" aria-selected="false" data-tab="queue">à suivre</button>
+      </div>
+      <ul class="list" id="side"></ul>
+    </aside>
+
+    <section class="histo" aria-label="Historique">
+      <h2 class="section">historique</h2>
+      <div class="strip" id="strip"></div>
+    </section>
+  </main>
+</div>
+
+<div class="switch" role="group" aria-label="Choisir la maquette">
+  <button data-v="v-a" aria-pressed="true">A metro pur</button>
+  <button data-v="v-b" aria-pressed="false">B metro + aero</button>
+  <button data-v="v-c" aria-pressed="false">C zune</button>
+</div>
+
+<script>
+const histo = [
+  ["Walking on a Dream","Empire of the Sun","#2a3d66","#c86b4a"],
+  ["1901","Phoenix","#5b1d2a","#e0a33a"],
+  ["Kids","MGMT","#1f4d3a","#9fd0b0"],
+  ["D.A.N.C.E.","Justice","#1a1a1a","#cfcfcf"],
+  ["Sleepyhead","Passion Pit","#3a2a5c","#e78fb3"],
+  ["Digital Love","Daft Punk","#4a1f10","#f2c14e"],
+  ["Breezeblocks","alt-J","#20323d","#8fb7c9"],
+  ["Tongue Tied","Grouplove","#5a3a12","#f0d27a"],
+];
+const sugg = [
+  ["Midnight City","M83","#0e1e4a","#7a5cff"],
+  ["Electric Feel","MGMT","#3b0f2e","#f06aa0"],
+  ["Lisztomania","Phoenix","#123a3a","#e6e1a0"],
+  ["We Are Your Friends","Justice","#2b2b2b","#e8e8e8"],
+  ["Little Secrets","Passion Pit","#2e1e4a","#ffb27a"],
+];
+const queue = [
+  ["Midnight City","M83","#0e1e4a","#7a5cff"],
+  ["Kids","MGMT","#1f4d3a","#9fd0b0"],
+  ["1901","Phoenix","#5b1d2a","#e0a33a"],
+];
+const plus = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg>';
+const cover = (c1, c2) => `<div class="cover" style="--c1:${c1};--c2:${c2}"></div>`;
+
+document.getElementById("strip").innerHTML = histo.map(([t,a,c1,c2]) =>
+  `<button class="tile">${cover(c1,c2)}<div class="t">${t}</div><div class="a">${a}</div></button>`).join("");
+
+const side = document.getElementById("side");
+const renderSide = (list, withAdd) => side.innerHTML = list.map(([t,a,c1,c2]) =>
+  `<li class="row">${cover(c1,c2)}<div><div class="t">${t}</div><div class="a">${a}</div></div>${withAdd ? `<button class="plus" aria-label="Ajouter ${t} à une playlist">${plus}</button>` : "<span></span>"}</li>`).join("");
+renderSide(sugg, true);
+
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  renderSide(b.dataset.tab === "sugg" ? sugg : queue, b.dataset.tab === "sugg");
+}));
+
+/* pivot : tourniquet au changement de page */
+const hub = document.getElementById("hub");
+document.querySelectorAll(".pivot button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".pivot button").forEach(x => x.removeAttribute("aria-current"));
+  b.setAttribute("aria-current", "page");
+  hub.classList.remove("turn"); void hub.offsetWidth; hub.classList.add("turn");
+}));
+
+/* tuile vivante : seule animation autonome */
+const live = document.getElementById("live");
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  setInterval(() => live.classList.toggle("flipped"), 5000);
+}
+
+/* sélecteur de variante */
+const setV = v => {
+  document.body.className = v;
+  document.querySelectorAll(".switch button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v));
+  history.replaceState(null, "", "#" + v);
+};
+document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => setV(b.dataset.v)));
+const fromHash = () => { if (/^#v-[abc]$/.test(location.hash)) setV(location.hash.slice(1)); };
+addEventListener("hashchange", fromHash);
+fromHash();
+</script>
+</body>
+</html>
