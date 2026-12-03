@@ -8,6 +8,8 @@
                     <button class="ms-amtp__item" :disabled="sending" @click="addSongToPlaylistYT(pl)">{{ pl }}</button>
                 </li>
             </ul>
+            <p v-else-if="playlistStore.loading" class="ms-amtp__note">Chargement de vos playlists…</p>
+            <p v-else-if="playlistStore.loadError" class="ms-amtp__error" role="alert">Vos playlists n'ont pas pu être chargées. Fermez la fenêtre et rouvrez-la pour réessayer.</p>
             <p v-else class="ms-amtp__note">Vous n'avez pas encore de playlist. Créez-en une depuis l'onglet playlists.</p>
 
             <p v-if="error" class="ms-amtp__error" role="alert">{{ error }}</p>

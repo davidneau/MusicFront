@@ -19,19 +19,14 @@ export function getProfile() {
     return API.get('/profile');
 }
 
-export function signInUser(id, mdp) {
+export function signInUser(id, mdp, email) {
     console.log("signIn")
-    return API.post('/signIn', {"identifiant": id, "password": mdp});
+    return API.post('/signIn', {"identifiant": id, "password": mdp, "email": email});
 }
 
 export function createPlaylist(payload) {
     console.log("createPlaylist")
     return API.post('/createPlaylist', payload);
-}
-
-export function createPlaylist2(payload) {
-    console.log("createPlaylist2")
-    return API.post('/createPlaylist2', payload);
 }
 
 export function addSongToPlaylist(payload) {
@@ -49,9 +44,9 @@ export function getPlaylist(playlistName) {
     return API.post('/getPlaylist/' + playlistName);
 }
 
-export function getPlaylist2() {
-    console.log("getPlaylist2")
-    return API.post('/getPlaylist2/');
+export function getPlaylists() {
+    console.log("getPlaylists")
+    return API.post('/getPlaylist/');
 }
 
 export function searchYT(searchStr) {
@@ -90,11 +85,6 @@ export function searchMusic(searchStr) {
 export function loadHistorique() {
     console.log("loadHistorique")
     return API.get('/loadHistorique/');
-}
-
-export function loadReplay() {
-    console.log("loadReplay")
-    return API.get('/loadReplay/');
 }
 
 export function insertMusic(payload) {

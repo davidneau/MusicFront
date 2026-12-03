@@ -1,63 +1,108 @@
 <template>
-    <div>
-        <div id="loginPage">
-            <div id="divLogin">
-                <p>pour tester le site : id: Test, mdp: Test </p>
-                <h1>Login</h1>
-                <h2>Id</h2>
-                <input type="text" id="identifiant"/>
-                <h2>Password</h2>
-                <input type="password" id="password" @keypress.enter="enter"/>
-                <button @click="enter">Enter</button>
-                <button @click="signIn">S'inscrire</button>
-                <button @click="signUp">Se connecter</button>
+    <AuthPanel mode="connexion">
+        <form class="ms-form" novalidate @submit.prevent="enter">
+            <div class="ms-form__row">
+                <label class="ms-form__label" for="identifiant">pseudo</label>
+                <input
+                    id="identifiant"
+                    v-model="identifiant"
+                    class="ms-field"
+                    type="text"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    :aria-invalid="error ? 'true' : null"
+                    :aria-describedby="error ? 'login-error' : null"
+                >
             </div>
-        </div>
-    </div>
+
+            <div class="ms-form__row">
+                <label class="ms-form__label" for="password">mot de passe</label>
+                <input
+                    id="password"
+                    v-model="password"
+                    class="ms-field"
+                    type="password"
+                    autocomplete="current-password"
+                    :aria-invalid="error ? 'true' : null"
+                    :aria-describedby="error ? 'login-error' : null"
+                >
+            </div>
+
+            <p v-if="error" id="login-error" class="ms-form__error" role="alert">{{ error }}</p>
+
+            <button class="ms-btn ms-btn--gel" type="submit" :disabled="pending">
+                {{ pending ? "connexion…" : "se connecter" }}
+            </button>
+        </form>
+
+        <template #after>
+            <p class="ms-login__demo">
+                Pour essayer le site : pseudo Test, mot de passe Test.
+                <button type="button" class="ms-login__demo-fill" @click="fillDemo">remplir</button>
+            </p>
+        </template>
+    </AuthPanel>
 </template>
 
 
 <script>
 import { login, getProfile } from '../api';
 import { useUserStore } from '@/stores/user'
+import AuthPanel from '@/components/AuthPanel.vue'
 
 export default ({
     name: "LoginPage",
+    components: { AuthPanel },
     data(){
         return {
-            userStore: useUserStore()
+            userStore: useUserStore(),
+            identifiant: "",
+            password: "",
+            error: "",
+            pending: false
         }
     },
     methods: {
         enter(){
-            let identifiant = document.getElementById("identifiant").value
-            let password = document.getElementById("password").value
-            console.log(identifiant)
-            console.log(password)
+            const identifiant = this.identifiant.trim()
+            if (!identifiant || !this.password) {
+                this.error = "Renseignez votre pseudo et votre mot de passe."
+                return
+            }
+            this.error = ""
+            this.pending = true
 
-            login(identifiant, password)
+            login(identifiant, this.password)
             .then(() => {
                 return getProfile();
             })
-            .then(profile => {
-                console.log(profile)
+            .then(() => {
                 this.userStore.login()
                 this.$router.push('home')
             })
             .catch(err => {
                 console.error('Erreur:', err.response);
-                alert("mot de passe ou identifiant erroné")
+                this.error = this.errorMessage(err)
+            })
+            .finally(() => {
+                this.pending = false
             });
         },
-        signIn(){
-            this.$router.push('signIn')
+        // traduit la réponse du serveur en consigne pour l'utilisateur
+        errorMessage(err){
+            if (!err.response) return "Le serveur ne répond pas. Vérifiez votre connexion et réessayez."
+            if (err.response.status === 401) return "Pseudo ou mot de passe incorrect."
+            if (err.response.status === 403) return "Votre adresse e-mail n'est pas encore confirmée : ouvrez le lien reçu par e-mail, puis reconnectez-vous."
+            return "La connexion a échoué. Réessayez dans un instant."
         },
-        signUp(){
-            this.$router.push('signUp')
+        fillDemo(){
+            this.identifiant = "Test"
+            this.password = "Test"
+            this.error = ""
         }
     },
     mounted(){
-        console.log("uc", localStorage.getItem('userConnected'))
         if (localStorage.getItem('userConnected') == 'true') {
             this.$router.push('home')
         }
@@ -65,43 +110,27 @@ export default ({
 })
 </script>
 
-<style>
-
-h1, h2 {
-    margin: 0;
+<style scoped>
+.ms-login__demo {
+    margin-top: var(--ms-space-5);
+    color: var(--ms-text-dim);
+    font-size: var(--ms-fs-small);
 }
 
-#loginPage{
-    display: flex;
-    justify-content: center; /* horizontal */
-    align-items: center;     /* vertical */
-    height: calc(100vh - 60px);
+.ms-login__demo-fill {
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--ms-white);
+    font-size: inherit;
+    font-weight: var(--ms-fw-bold);
+    text-decoration: underline;
+    text-decoration-color: var(--ms-magenta);
+    text-underline-offset: 3px;
+    cursor: pointer;
 }
 
-#divLogin{
-    height: 250px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    align-items: center;
-    background-color: #00ebff;
-    border-radius: 15px;
-}
-
-#divLogin input{
-    width: 60% !important;
-}
-
-@media screen and (min-width: 428px)  {
-    #divLogin{
-        height: 350px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-around;
-        align-items: center;
-        background-color: #00ebff;
-        border-radius: 15px;
-        width: 15%;
-    }
+.ms-login__demo-fill:hover {
+    color: var(--ms-orange);
 }
 </style>

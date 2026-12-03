@@ -132,6 +132,36 @@ p {
 .ms-btn--accent { border: 0; background: var(--ms-accent-gradient); }
 .ms-btn--accent:hover { background: var(--ms-accent-gradient); color: var(--ms-white); filter: brightness(1.1); }
 
+/* bouton « gel » : pilule brillante façon Frutiger, l'action principale d'un formulaire */
+.ms-btn--gel {
+  --ms-gel:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12) 48%, transparent 52%),
+    linear-gradient(90deg, var(--ms-magenta), var(--ms-orange));
+  min-height: 48px;
+  padding: 10px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ms-gel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -6px 12px rgba(255, 210, 122, 0.45),
+    0 0 22px rgba(236, 0, 140, 0.45),
+    0 8px 18px rgba(0, 0, 0, 0.45);
+  font-size: 15px;
+  text-shadow: 0 1px 2px rgba(80, 0, 40, 0.55);
+  transition: filter var(--ms-dur-fast), box-shadow var(--ms-dur-fast);
+}
+.ms-btn--gel:hover {
+  background: var(--ms-gel);
+  color: var(--ms-white);
+  filter: brightness(1.1) saturate(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -6px 12px rgba(255, 210, 122, 0.5),
+    0 0 32px rgba(236, 0, 140, 0.7),
+    0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
 /* bouton rond à icône */
 .ms-btn-circle {
   flex: none;
@@ -246,6 +276,28 @@ p {
 }
 .ms-field:focus { border-bottom-color: var(--ms-orange); }
 .ms-field option { background: var(--ms-black); color: var(--ms-white); }
+.ms-field[aria-invalid="true"] { border-bottom-color: var(--ms-orange); }
+
+/* formulaire : libellé au-dessus du champ, message d'erreur en dessous */
+.ms-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.ms-form__row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ms-form__label {
+  color: var(--ms-text-dim);
+  font-size: var(--ms-fs-small);
+  font-weight: var(--ms-fw-bold);
+}
+.ms-form__error {
+  color: var(--ms-orange);
+  font-size: var(--ms-fs-small);
+}
 
 /* fenêtre de dialogue */
 .ms-dialog {
@@ -290,6 +342,7 @@ p {
 @keyframes ms-spin { to { transform: rotate(360deg); } }
 
 /* ---------- héritage : utilisé par les écrans pas encore refaits (à retirer à l'étape 3) ---------- */
+h1,
 h2,
 h3 { margin: 0; }
 .flexRow {

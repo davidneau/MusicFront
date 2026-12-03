@@ -105,7 +105,7 @@
 
 
 <script>
-import { createPlaylist, getPlaylist2, createPlaylist2, deleteSongFromPlaylist } from '@/api';
+import { createPlaylist, getPlaylists, deleteSongFromPlaylist } from '@/api';
 import { usePlaylistStore } from '@/stores/playlist.js';
 
 // image générique renvoyée quand un titre n'a pas de pochette
@@ -179,16 +179,11 @@ export default ({
             this.$emit("playvideo", {"playlist": playlist.map((el) => el.id_yt), "from": "playlist"})
             this.$emit("displayPlaylist", {"playlist": playlist})
         },
-        createPlaylist() {
-            let playlistId = document.getElementById("playlistID").value
-            let payload = {"name": "playlist YT 1", "playlistID": playlistId, "fromYT": true}
-            createPlaylist(payload)
-        },
         createPlaylistYT() {
             const name = this.namePlaylist.trim()
             if (!name) return
             let payload = {"nomPlaylist": name}
-            createPlaylist2(payload)
+            createPlaylist(payload)
             .then(() => {
                 // affiche la nouvelle playlist sans recharger la page
                 this.titlePlaylists.push(name)
@@ -199,10 +194,12 @@ export default ({
             })
         },
         getPlaylistYT() {
-            getPlaylist2()
+            getPlaylists()
             .then((response) => {
                 console.log(response.data.Playlist)
                 let pls = response.data.Playlist
+                // la fenêtre « ajouter à une playlist » lit la même liste
+                usePlaylistStore().playlists = pls
                 Object.keys(pls).forEach((el) => {
                     this.titlePlaylists.push(el)
                     this.listPlaylists.push(pls[el])

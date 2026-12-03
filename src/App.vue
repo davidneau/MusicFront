@@ -129,7 +129,6 @@ import { provide, getCurrentInstance  } from 'vue'
 import AddMusicToPlaylistPopup from '@/components/AddMusicToPlaylistPopup.vue';
 import BackgroundDecor from '@/components/BackgroundDecor.vue';
 import { usePlaylistStore } from './stores/playlist.js';
-import { getPlaylist2 } from './api';
 
 export default {
     setup() {
@@ -190,6 +189,13 @@ export default {
             this.playlistStore.musicIdToAdd = music_id
             this.showAddPlaylistPopup= true
             this.$nextTick(() => this.$refs.amtp?.focusFirst())
+            // liste à jour à chaque ouverture : playlists créées depuis, ou sur un autre appareil
+            this.playlistStore.load()
+            .then(async () => {
+                await this.$nextTick()
+                // la liste vient d'arriver : focus sur la première playlist, si la fenêtre est encore ouverte
+                if (this.showAddPlaylistPopup) this.$refs.amtp?.focusFirst()
+            })
         },
         closePopup(){
             this.showAddPlaylistPopup = false
@@ -413,12 +419,12 @@ export default {
         // changer de page réduit le lecteur en miniature
         this.$router.afterEach(() => this.reduire())
 
-        await getPlaylist2()
+        /* await getPlaylist()
         .then((response) => {
             console.log("pl", response.data.Playlist)
             this.playlistStore.playlists = response.data.Playlist
         })
-
+ */
         localStorage.setItem('device', this.device)
 
         console.log("device : ", this.device)
