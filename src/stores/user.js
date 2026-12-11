@@ -14,6 +14,9 @@ export const useUserStore = defineStore('user', {
         logout() {
             this.userConnected = false
             localStorage.setItem('userConnected', 'false')
+            // les jetons ne servent plus : on ne les laisse pas dans le navigateur
+            localStorage.removeItem('token')
+            localStorage.removeItem('refresh_token')
         }
     }
 })

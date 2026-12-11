@@ -1,6 +1,11 @@
 <template>
     <AuthPanel mode="connexion">
         <form class="ms-form" novalidate @submit.prevent="enter">
+            <!-- arrivée depuis api.js quand la session n'a pas pu être renouvelée -->
+            <p v-if="$route.query.session === 'expiree' && !error" class="ms-login__notice" role="status">
+                Votre session a expiré : reconnectez-vous pour continuer.
+            </p>
+
             <div class="ms-form__row">
                 <label class="ms-form__label" for="identifiant">pseudo</label>
                 <input
@@ -111,6 +116,13 @@ export default ({
 </script>
 
 <style scoped>
+.ms-login__notice {
+    padding-left: var(--ms-space-3);
+    border-left: 3px solid var(--ms-magenta);
+    color: var(--ms-white);
+    font-size: var(--ms-fs-small);
+}
+
 .ms-login__demo {
     margin-top: var(--ms-space-5);
     color: var(--ms-text-dim);

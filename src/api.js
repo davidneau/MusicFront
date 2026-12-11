@@ -4,12 +4,22 @@ const API = axios.create({
   baseURL: process.env.VUE_APP_API_URL,
 });
 
+// client sans intercepteurs : sert à renouveler la session sans boucler sur une erreur 401
+const AUTH = axios.create({
+  baseURL: process.env.VUE_APP_API_URL,
+});
+
+// garde les jetons renvoyés par /login et /refresh
+function saveSession(session) {
+    localStorage.setItem('token', session.access_token);
+    if (session.refresh_token) localStorage.setItem('refresh_token', session.refresh_token);
+}
+
 export function login(identifiant, password) {
     console.log(process.env.VUE_APP_API_URL)
     return API.post('/login', { 'identifiant': identifiant, 'password': password })
         .then(res => {
-            localStorage.setItem('token', res.data.access_token);
-            console.log("setItem token ", res.data.access_token)
+            saveSession(res.data);
             return res.data;
         });
 }
@@ -107,3 +117,61 @@ API.interceptors.request.use(config => {
     }
     return config;
 });
+
+/*
+ * Renouvellement automatique de la session.
+ * Le jeton d'accès Supabase expire (1 h par défaut). Quand le back répond 401,
+ * on demande un nouveau jeton à /refresh avec le refresh_token, puis on rejoue la requête.
+ * Si la session ne peut pas être renouvelée, retour à la page de connexion.
+ */
+
+// une seule demande de renouvellement à la fois, partagée par les requêtes refusées en même temps
+let refreshing = null;
+
+function refreshSession() {
+    if (!refreshing) {
+        refreshing = AUTH.post('/refresh', { refresh_token: localStorage.getItem('refresh_token') })
+            .then(res => {
+                if (!res.data || !res.data.access_token) throw new Error("réponse de /refresh sans jeton");
+                saveSession(res.data);
+            })
+            .finally(() => { refreshing = null; });
+    }
+    return refreshing;
+}
+
+function sessionExpired() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('refresh_token');
+    localStorage.setItem('userConnected', 'false');
+    window.location.assign('/?session=expiree');
+}
+
+// une 401 sur ces routes veut dire « mauvais identifiants », pas « session expirée »
+const NO_REFRESH = ['/login', '/signIn', '/refresh'];
+
+API.interceptors.response.use(
+    response => response,
+    async error => {
+        const request = error.config;
+        const unauthorized = error.response && error.response.status === 401;
+        if (!unauthorized || !request || request._retried || NO_REFRESH.includes(request.url)) {
+            return Promise.reject(error);
+        }
+        // session ouverte avant le renouvellement automatique : pas de refresh_token gardé
+        if (!localStorage.getItem('refresh_token')) {
+            if (localStorage.getItem('userConnected') === 'true') sessionExpired();
+            return Promise.reject(error);
+        }
+
+        request._retried = true;
+        try {
+            await refreshSession();
+        } catch (refreshError) {
+            // serveur injoignable : on ne déconnecte pas pour une coupure réseau
+            if (refreshError.response) sessionExpired();
+            return Promise.reject(error);
+        }
+        return API(request);
+    }
+);

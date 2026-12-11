@@ -1,8 +1,7 @@
 <template>
     <div class="ms-track">
         <button type="button" class="ms-track__main" @click="handleClick">
-            <img v-if="img == 'https://upload.wikimedia.org/wikipedia/commons/9/97/Music_-_The_Noun_Project.svg'" class="ms-track__cover is-placeholder" :src="img" alt="" width="56" height="56">
-            <img v-else class="ms-track__cover" :src="img" alt="" width="56" height="56" referrerpolicy="no-referrer">
+            <img class="ms-track__cover" :class="{ 'is-placeholder': isPlaceholder }" :src="cover" alt="" width="56" height="56" referrerpolicy="no-referrer" @error="broken = true">
             <span class="ms-track__text">
                 <span class="ms-track__title">{{ title }}</span>
                 <span class="ms-track__artist">{{ artist }}</span>
@@ -18,6 +17,9 @@
 <script>
 import { inject } from 'vue'
 import { ON_ITEM_CLICK, OPEN_AMTP_POPUP, getMusic } from "@/api"
+
+// pictogramme de note de musique, déjà renvoyé par le back quand un titre n'a pas de pochette
+const PLACEHOLDER_IMG = 'https://upload.wikimedia.org/wikipedia/commons/9/97/Music_-_The_Noun_Project.svg'
 
 export default ({
     setup(props) {
@@ -51,6 +53,21 @@ export default ({
     },
     data(){
         return {
+            broken: false   // l'image de la pochette n'a pas pu être chargée
+        }
+    },
+    computed: {
+        // pochette absente ou introuvable : le pictogramme à la place d'une image cassée
+        cover() {
+            return (!this.img || this.broken) ? PLACEHOLDER_IMG : this.img
+        },
+        isPlaceholder() {
+            return this.cover === PLACEHOLDER_IMG
+        }
+    },
+    watch: {
+        img() {
+            this.broken = false
         }
     },
     name: "divMusic",
@@ -85,6 +102,7 @@ export default ({
 }
 
 .ms-track__cover {
+    box-sizing: border-box; /* le pictogramme garde 56 px malgré sa marge intérieure : titres alignés */
     flex: none;
     width: 56px;
     height: 56px;
