@@ -1,11 +1,15 @@
 <template>
     <div class="ms-track">
-        <button type="button" class="ms-track__main" @click="handleClick">
-            <img class="ms-track__cover" :class="{ 'is-placeholder': isPlaceholder }" :src="cover" alt="" width="56" height="56" referrerpolicy="no-referrer" @error="broken = true">
+        <button type="button" class="ms-track__main" :aria-busy="chargement" @click="handleClick">
+            <span class="ms-track__media">
+                <img class="ms-track__cover" :class="{ 'is-placeholder': isPlaceholder }" :src="cover" alt="" width="56" height="56" referrerpolicy="no-referrer" @error="broken = true">
+                <span v-if="chargement" class="ms-track__loader" aria-hidden="true"></span>
+            </span>
             <span class="ms-track__text">
                 <span class="ms-track__title">{{ title }}</span>
                 <span class="ms-track__artist">{{ artist }}</span>
-                <span v-if="album" class="ms-track__album">{{ album }}</span>
+                <span v-if="erreur" class="ms-track__error" role="status">Introuvable pour le moment</span>
+                <span v-else-if="album" class="ms-track__album">{{ album }}</span>
             </span>
         </button>
         <button v-if="btnATP" type="button" class="ms-btn-circle ms-btn-circle--sm" :aria-label="'Ajouter ' + title + ' à une playlist'" @click="open_amtp_popup_fct">
@@ -15,7 +19,7 @@
 </template>
 
 <script>
-import { inject } from 'vue'
+import { inject, ref } from 'vue'
 import { ON_ITEM_CLICK, OPEN_AMTP_POPUP, getMusic } from "@/api"
 
 // pictogramme de note de musique, déjà renvoyé par le back quand un titre n'a pas de pochette
@@ -33,23 +37,53 @@ export default ({
             "id_clip": props.id_clip
         }
 
-        const handleClick = () => onItemClick(payload)
+        // id "none" : le back doit d'abord trouver la vidéo (~1 s si elle n'est pas encore en base)
+        const chargement = ref(false)
+        const erreur = ref(false)
+        let timerErreur = null
 
-        
+        const signalerErreur = () => {
+            erreur.value = true
+            clearTimeout(timerErreur)
+            timerErreur = setTimeout(() => { erreur.value = false }, 4000)
+        }
+
+        // lance `action` avec le loader affiché ; `action` renvoie false si la musique est introuvable
+        const avecChargement = async (action) => {
+            if (chargement.value) return   // déjà en cours : on ignore le double clic
+            chargement.value = true
+            erreur.value = false
+            try {
+                if (await action() === false) signalerErreur()
+            } catch (ex) {
+                console.error(ex)
+                signalerErreur()
+            } finally {
+                chargement.value = false
+            }
+        }
+
+        // playvideo remplace payload.id par le vrai id : au clic suivant, plus d'attente
+        const handleClick = () => {
+            if (payload.id !== "none") return onItemClick(payload)
+            return avecChargement(() => onItemClick(payload))
+        }
+
         const open_amtp_popup = inject(OPEN_AMTP_POPUP)
         if (!open_amtp_popup) throw new Error("open_amtp_popup not injected!")
         // id à ajouter à une playlist : trackId (id_yt connu), sinon videoId ;
         // si aucun n'est connu (ex. suggestions avec videoId "none"), on le retrouve par titre/artiste
-        const open_amtp_popup_fct = async () => {
-            let id = props.trackId || props.videoId
-            if (!id || id === "none") {
+        const open_amtp_popup_fct = () => {
+            const id = props.trackId || props.videoId
+            if (id && id !== "none") return open_amtp_popup(id)
+            return avecChargement(async () => {
                 const music = await getMusic(props.artist, props.title)
-                id = music.data.id_yt
-            }
-            open_amtp_popup(id)
+                if (!music.data || !music.data.id_yt) return false
+                open_amtp_popup(music.data.id_yt)
+            })
         }
 
-        return { handleClick, open_amtp_popup_fct }
+        return { handleClick, open_amtp_popup_fct, chargement, erreur }
     },
     data(){
         return {
@@ -101,6 +135,46 @@ export default ({
     transform: scale(0.98);
 }
 
+.ms-track__main[aria-busy="true"] {
+    cursor: progress;
+}
+
+/* pochette + loader superposé */
+.ms-track__media {
+    position: relative;
+    flex: none;
+    display: block;
+    width: 56px;
+    height: 56px;
+}
+
+.ms-track__loader {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.6);
+    /* apparaît après 150 ms : pas de clignotement quand la réponse est immédiate */
+    animation: ms-track-appear var(--ms-dur-fast) 0.15s both;
+}
+
+/* même anneau que .loaderLogo (theme.css), à la taille d'une pochette */
+.ms-track__loader::after {
+    content: "";
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    border: 3px solid var(--ms-line);
+    border-top-color: var(--ms-magenta);
+    border-right-color: var(--ms-orange);
+    border-radius: 50%;
+    animation: ms-spin 0.8s linear infinite;
+}
+
+@keyframes ms-track-appear {
+    from { opacity: 0; }
+}
+
 .ms-track__cover {
     box-sizing: border-box; /* le pictogramme garde 56 px malgré sa marge intérieure : titres alignés */
     flex: none;
@@ -143,6 +217,11 @@ export default ({
 .ms-track__artist,
 .ms-track__album {
     color: var(--ms-text-dim);
+    font-size: var(--ms-fs-small);
+}
+
+.ms-track__error {
+    color: var(--ms-magenta);
     font-size: var(--ms-fs-small);
 }
 </style>

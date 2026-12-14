@@ -135,9 +135,10 @@ export default {
         // 👇 récupérer l'instance du composant
         const instance = getCurrentInstance()
         // instance.proxy = le 'this' du composant
+        // renvoie la promesse de playvideo : Music.vue s'en sert pour afficher son loader
         const onItemClick = (payload) => {
             console.log("payload", payload)
-            instance.proxy.playvideo(payload)
+            return instance.proxy.playvideo(payload)
         }
         provide(ON_ITEM_CLICK, onItemClick)
 
@@ -227,6 +228,8 @@ export default {
             if (payload.id == "none"){
                 let music = await getMusic(payload.artist, payload.title)
                 console.log("music", music)
+                // le back n'a trouvé aucune vidéo ("Not in BDD") : rien à jouer
+                if (!music.data || !music.data.id_yt) return false
                 if (music.data.id_clip && music.data.id_clip != "Not found") payload.id = music.data.id_clip
                 else payload.id = music.data.id_yt
             }
