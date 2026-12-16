@@ -1,4 +1,5 @@
-const CACHE_NAME = "app-cache-v2";
+// v3 : le cache v2 pouvait contenir des réponses de l'API (dont des 401) ; il est supprimé à l'activation
+const CACHE_NAME = "app-cache-v3";
 
 const STATIC_ASSETS = [
   "/",
@@ -48,7 +49,15 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // ✅ 3. Navigation (SPA)
+  // 🚫 3. Ne jamais intercepter les appels à l'API (fetch / axios : destination vide)
+  // ni les autres domaines (pochettes YouTube…). Une réponse de l'API mise en cache
+  // ressortait telle quelle : une 401 gardée en cache revenait même après le
+  // renouvellement du jeton, et l'historique ou le profil ne se mettaient plus à jour.
+  if (req.destination === "" || new URL(req.url).origin !== self.location.origin) {
+    return;
+  }
+
+  // ✅ 4. Navigation (SPA)
   if (req.mode === "navigate") {
     event.respondWith(
       caches.match("/index.html").then((cached) => cached || fetch(req))
@@ -56,12 +65,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // ✅ 4. Assets / API safe cache
+  // ✅ 5. Fichiers du site (images, manifeste…) : seules les réponses réussies sont gardées
   event.respondWith(
     caches.match(req).then((cached) => {
       return (
         cached ||
         fetch(req).then((res) => {
+          if (!res.ok) return res;
           return caches.open(CACHE_NAME).then((cache) => {
             cache.put(req, res.clone());
             return res;

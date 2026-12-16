@@ -140,10 +140,18 @@ function refreshSession() {
     return refreshing;
 }
 
+// pages ouvertes sans être connecté : pas de redirection depuis celles-ci (sinon boucle de rechargements)
+const PUBLIC_PAGES = ['/', '/signin', '/signup'];
+let redirecting = false;
+
+// la session ne peut pas être renouvelée : retour à la page de connexion.
+// Rechargement complet : le lecteur s'arrête et l'état de l'appli repart de zéro.
 function sessionExpired() {
     localStorage.removeItem('token');
     localStorage.removeItem('refresh_token');
     localStorage.setItem('userConnected', 'false');
+    if (redirecting || PUBLIC_PAGES.includes(window.location.pathname.toLowerCase())) return;
+    redirecting = true;
     window.location.assign('/?session=expiree');
 }
 
@@ -155,12 +163,12 @@ API.interceptors.response.use(
     async error => {
         const request = error.config;
         const unauthorized = error.response && error.response.status === 401;
-        if (!unauthorized || !request || request._retried || NO_REFRESH.includes(request.url)) {
+        if (!unauthorized || !request || NO_REFRESH.includes(request.url)) {
             return Promise.reject(error);
         }
-        // session ouverte avant le renouvellement automatique : pas de refresh_token gardé
-        if (!localStorage.getItem('refresh_token')) {
-            if (localStorage.getItem('userConnected') === 'true') sessionExpired();
+        // refusée même avec un jeton neuf, ou rien pour en demander un : page de connexion
+        if (request._retried || !localStorage.getItem('refresh_token')) {
+            sessionExpired();
             return Promise.reject(error);
         }
 
@@ -168,8 +176,7 @@ API.interceptors.response.use(
         try {
             await refreshSession();
         } catch (refreshError) {
-            // serveur injoignable : on ne déconnecte pas pour une coupure réseau
-            if (refreshError.response) sessionExpired();
+            sessionExpired();
             return Promise.reject(error);
         }
         return API(request);

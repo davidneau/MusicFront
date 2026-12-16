@@ -130,6 +130,9 @@ import AddMusicToPlaylistPopup from '@/components/AddMusicToPlaylistPopup.vue';
 import BackgroundDecor from '@/components/BackgroundDecor.vue';
 import { usePlaylistStore } from './stores/playlist.js';
 
+// noms des routes de connexion et d'inscription (router/index.js)
+const AUTH_PAGES = ['Login', 'SignIn', 'SignUp']
+
 export default {
     setup() {
         // 👇 récupérer l'instance du composant
@@ -315,7 +318,8 @@ export default {
         },
         close(){
             this.playerState = "hidden"
-            this.$refs.youtubePlayer.player.pauseVideo()
+            // le lecteur YouTube n'a ses commandes qu'une fois chargé
+            this.$refs.youtubePlayer?.player?.pauseVideo?.()
         },
         logout(){
             this.$router.push('/')
@@ -419,8 +423,12 @@ export default {
         if (largeurEcran > 428) this.device = "Desktop"
         else this.device = "Mobile"
 
-        // changer de page réduit le lecteur en miniature
-        this.$router.afterEach(() => this.reduire())
+        // changer de page réduit le lecteur en miniature ;
+        // sur la connexion et l'inscription, pas de lecteur : la musique s'arrête
+        this.$router.afterEach((to) => {
+            if (AUTH_PAGES.includes(to.name)) this.close()
+            else this.reduire()
+        })
 
         /* await getPlaylist()
         .then((response) => {
