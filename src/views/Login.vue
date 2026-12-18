@@ -142,7 +142,8 @@ export default ({
     cursor: pointer;
 }
 
-.ms-login__demo-fill:hover {
+.ms-login__demo-fill:hover,
+.ms-login__demo-fill:focus-visible {
     color: var(--ms-orange);
 }
 </style>

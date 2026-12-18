@@ -90,7 +90,8 @@ export default {
     transition: color var(--ms-dur);
 }
 
-.ms-auth__other:hover {
+.ms-auth__other:hover,
+.ms-auth__other:focus-visible {
     color: rgba(255, 255, 255, 0.75);
 }
 

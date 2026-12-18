@@ -111,7 +111,8 @@ export default ({
     transition: background var(--ms-dur-fast);
 }
 
-.ms-amtp__item:hover {
+.ms-amtp__item:hover,
+.ms-amtp__item:focus-visible {
     background: var(--ms-surface-hover);
 }
 

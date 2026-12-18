@@ -3,7 +3,7 @@
     <div id="mainSuggestion" class="ms-sugg">
         <div v-show="tab !== 'playlist'" id="suggTab" class="ms-sugg__panel">
             <div class="loaderLogo" id="logoSugg"></div>
-            <div v-for="music in listMusics" class="musicSugg" :key="music.Title">
+            <div v-for="music in listMusics" class="musicSugg" :key="music.id_yt || music.Title">
                 <Music :title="music.Title"
                     :artist="music.Artist"
                     :img="music.Image"

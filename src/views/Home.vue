@@ -3,7 +3,7 @@
     <div id="home">
         <div id="historique">
             <h1 style="color: white;">Historique</h1>
-            <div v-for="(music, index) in listMusicsHisto" :key="music" :id="'Histo' + index" class="canBeFocused" tabindex="0">
+            <div v-for="music in listMusicsHisto" :key="music">
                 <Music 
                     :title="music['Title']" 
                     :artist="music['Artist']"
@@ -68,10 +68,6 @@ export default ({
 </script>
 
 <style scopped>
-
-.canBeFocused:focus {
-    background-color: pink;
-}
 
 
 #historique{

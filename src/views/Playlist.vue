@@ -37,7 +37,8 @@
         </section>
 
         <!-- ===== détail d'une playlist ===== -->
-        <article v-else class="ms-pl__detail" :key="current.name" aria-labelledby="pl-detail-title">
+        <!-- clé sur l'index et pas sur le nom : un renommage ne rejoue pas l'animation d'entrée -->
+        <article v-else class="ms-pl__detail" :key="selected" aria-labelledby="pl-detail-title">
             <button ref="backButton" class="ms-link" @click="closePlaylist">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg>
                 toutes les playlists
@@ -63,6 +64,7 @@
                         <button v-if="current.tracks.length" class="ms-btn ms-btn--quiet" :aria-pressed="editing" @click="editing = !editing">
                             {{ editing ? 'terminé' : 'modifier' }}
                         </button>
+                        <button ref="renameButton" class="ms-btn ms-btn--quiet" @click="openRename">renommer</button>
                     </div>
                 </div>
             </header>
@@ -100,12 +102,36 @@
                 <button class="ms-btn ms-btn--quiet" @click="createPlaylistPopup = false">annuler</button>
             </div>
         </div>
+
+        <!-- ===== renommage ===== -->
+        <div v-if="renamePopup" class="ms-dialog" role="dialog" aria-labelledby="pl-rename-title" @keydown.esc="closeRename">
+            <h2 id="pl-rename-title" class="ms-dialog__title">renommer la playlist</h2>
+            <label class="ms-pl__label" for="pl-rename-name">nouveau nom</label>
+            <input
+                id="pl-rename-name"
+                ref="renameInput"
+                v-model="newName"
+                type="text"
+                class="ms-field"
+                :aria-invalid="renameError ? 'true' : null"
+                :aria-describedby="renameError ? 'pl-rename-error' : null"
+                @input="renameError = ''"
+                @keyup.enter="submitRename"
+            >
+            <p v-if="renameError" id="pl-rename-error" class="ms-form__error" role="alert">{{ renameError }}</p>
+            <div class="ms-dialog__actions">
+                <button class="ms-btn ms-btn--accent" :disabled="!canRename" @click="submitRename">
+                    {{ renaming ? 'renommage…' : 'renommer' }}
+                </button>
+                <button class="ms-btn ms-btn--quiet" @click="closeRename">annuler</button>
+            </div>
+        </div>
     </div>
 </template>
 
 
 <script>
-import { createPlaylist, getPlaylists, deleteSongFromPlaylist } from '@/api';
+import { createPlaylist, getPlaylists, deleteSongFromPlaylist, renamePlaylist } from '@/api';
 import { usePlaylistStore } from '@/stores/playlist.js';
 
 // image générique renvoyée quand un titre n'a pas de pochette
@@ -124,6 +150,10 @@ export default ({
             loaded: false,
             selected: null,   // index de la playlist ouverte, null = vue d'ensemble
             editing: false,
+            renamePopup: false,
+            newName: "",
+            renameError: "",
+            renaming: false,
         }
     },
     computed: {
@@ -136,6 +166,10 @@ export default ({
         },
         current() {
             return this.selected === null ? null : this.playlists[this.selected]
+        },
+        canRename() {
+            const name = this.newName.trim()
+            return !this.renaming && name !== "" && name !== this.current?.name
         }
     },
     methods: {
@@ -167,12 +201,61 @@ export default ({
             const index = this.selected
             this.selected = null
             this.editing = false
+            this.renamePopup = false
             // rend le focus à la tuile d'où l'on venait (navigation au clavier)
             this.$nextTick(() => this.$el.querySelectorAll('.ms-pl__tile')[index]?.focus())
+        },
+        // touche « précédent » (appelée par App) : le détail d'une playlist revient à la grille
+        onRemoteBack() {
+            if (this.selected === null) return false
+            this.closePlaylist()
+            return true
         },
         openCreate() {
             this.createPlaylistPopup = true
             this.$nextTick(() => this.$refs.nameInput?.focus())
+        },
+        openRename() {
+            this.newName = this.current.name
+            this.renameError = ""
+            this.renamePopup = true
+            this.$nextTick(() => this.$refs.renameInput?.select())
+        },
+        closeRename() {
+            this.renamePopup = false
+            this.$nextTick(() => this.$refs.renameButton?.focus())
+        },
+        submitRename() {
+            if (!this.canRename) return
+            const oldName = this.current.name
+            const name = this.newName.trim()
+            if (this.titlePlaylists.includes(name)) {
+                this.renameError = "Une autre playlist porte déjà ce nom : choisissez-en un autre."
+                return
+            }
+            this.renaming = true
+            renamePlaylist({ nomPlaylist: oldName, nouveauNom: name })
+            .then(() => {
+                this.titlePlaylists[this.selected] = name
+                this.titlePlaylistEdit = name
+                // la fenêtre « ajouter à une playlist » lit la liste du store
+                usePlaylistStore().rename(oldName, name)
+                this.closeRename()
+            })
+            .catch((err) => {
+                console.error('Erreur:', err.response)
+                this.renameError = this.renameErrorMessage(err)
+            })
+            .finally(() => {
+                this.renaming = false
+            })
+        },
+        // traduit la réponse du serveur en consigne pour l'utilisateur
+        renameErrorMessage(err) {
+            if (!err.response) return "Le serveur ne répond pas. Vérifiez votre connexion et réessayez."
+            if (err.response.status === 409) return "Une autre playlist porte déjà ce nom : choisissez-en un autre."
+            if (err.response.status === 404) return "Cette playlist n'existe plus. Rechargez la page pour mettre la liste à jour."
+            return "Le renommage a échoué. Réessayez dans un instant."
         },
         playPlaylist(playlist){
             console.log(playlist)
@@ -290,7 +373,8 @@ export default ({
     transition: color var(--ms-dur-fast);
 }
 
-.ms-pl__tile:hover .ms-pl__tile-name {
+.ms-pl__tile:hover .ms-pl__tile-name,
+.ms-pl__tile:focus-visible .ms-pl__tile-name {
     color: var(--ms-orange);
 }
 

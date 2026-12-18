@@ -39,6 +39,12 @@ export function createPlaylist(payload) {
     return API.post('/createPlaylist', payload);
 }
 
+// payload : { nomPlaylist: "<nom actuel>", nouveauNom: "<nouveau nom>" }
+export function renamePlaylist(payload) {
+    console.log("renamePlaylist")
+    return API.post('/renamePlaylist', payload);
+}
+
 export function addSongToPlaylist(payload) {
     console.log("addSongToPlaylist", payload)
     return API.post('/addSongToPlaylist', payload);
@@ -77,6 +83,11 @@ export function getMusicFromVideoID(id) {
     return API.get('/getMusicFromVideoID', {params: {
         id: id,
     }})
+}
+
+// une écoute : id de la vidéo qui démarre (chanson ou clip), clicked si l'utilisateur l'a choisie
+export function enregistrerEcoute(id, clicked) {
+    return API.post('/ecoute', { id, clicked });
 }
 
 export function getMusic(Artist, Title) {

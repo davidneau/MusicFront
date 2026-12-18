@@ -91,11 +91,14 @@
                         @click="sideTab = tab"
                     >{{ tab }}</button>
                 </div>
+                <!-- focalisable et data-remote-scroll : haut / bas font défiler les paroles à la télécommande -->
                 <Description
                     v-show="sideTab === 'paroles'"
                     id="player-panel-paroles"
                     class="ms-player__panel"
                     role="tabpanel"
+                    tabindex="0"
+                    data-remote-scroll
                     aria-labelledby="player-tab-paroles"
                     :device="device"
                     ref="description"
@@ -129,9 +132,12 @@ import { provide, getCurrentInstance  } from 'vue'
 import AddMusicToPlaylistPopup from '@/components/AddMusicToPlaylistPopup.vue';
 import BackgroundDecor from '@/components/BackgroundDecor.vue';
 import { usePlaylistStore } from './stores/playlist.js';
+import { installRemoteNavigation, restorePageFocus } from './remoteNavigation.js';
 
 // noms des routes de connexion et d'inscription (router/index.js)
 const AUTH_PAGES = ['Login', 'SignIn', 'SignUp']
+// leurs adresses : « précédent » n'y ramène pas (on y serait aussitôt renvoyé vers l'accueil)
+const AUTH_PATHS = ['/', '/signin', '/signup']
 
 export default {
     setup() {
@@ -163,7 +169,6 @@ export default {
     data: () => ({
         device: "",
         playlist: Array(),
-        enchainement_music: 0,
         showAddPlaylistPopup: false,
         music_id: "",
         playlistStore: usePlaylistStore(),
@@ -181,6 +186,20 @@ export default {
             { x: '-18px', y: '72%', s: '13px', d: '0.32s' },
         ]
     }),
+    watch: {
+        // le focus suit le lecteur : il y entre quand il s'ouvre en grand (télécommande),
+        // et revient sur la page quand il se réduit ou se ferme
+        playerState(state, previous) {
+            this.$nextTick(() => {
+                const player = document.getElementById('divPlayer')
+                if (state === 'full' && previous !== 'full') {
+                    if (!player.contains(document.activeElement)) this.$refs.youtubePlayer?.focusControls()
+                } else if (previous === 'full') {
+                    restorePageFocus()
+                }
+            })
+        }
+    },
     computed: {
         // vitesse du défilement selon la longueur du texte
         marqueeDuration() {
@@ -246,7 +265,8 @@ export default {
             if (payload.from == "search" || payload.from == "histo" || payload.from == "automatic" || payload.from == "playlist"){
                 if (payload.playlist) {
                     console.log("play playlist")
-                    this.$refs.youtubePlayer.autoPlayCount = 0
+                    // playlist mélangée : son premier titre n'a pas été choisi par un clic
+                    this.$refs.youtubePlayer.nouvelleFile(null)
 
                     //shuffle
                     for (let i = payload.playlist.length - 1; i > 0; i--) {
@@ -270,11 +290,6 @@ export default {
                     .then(async (response) => {
                         console.log("getSimilarTrack : ", response.data)
                         if (!Object.keys(response.data).includes("Ex")){
-                            this.enchainement_music += 1
-                            if (this.enchainement_music == 10){
-                                alert("êtes vous encore là?");
-                                this.enchainement_music = 0;
-                            }
                             console.log("reponse de GetSimilarTrack : ", response.data)
                             this.showPlayer()
                             //this.$refs.youtubePlayer.setVideoName(response.data.music["Title"] + " " + response.data.music["Artist"])
@@ -286,7 +301,9 @@ export default {
                             }
 
                             console.log("Playlist préchargée :", this.playlist)
-                            this.$refs.youtubePlayer.autoPlayCount = 0
+                            // le titre cliqué (recherche, historique, suggestions) ouvre la file, les suggestions suivent
+                            const clique = payload.from == "search" || payload.from == "histo"
+                            this.$refs.youtubePlayer.nouvelleFile(clique ? this.playlist[0] : null)
                             this.$refs.youtubePlayer.player.loadPlaylist(this.playlist);
 
                             //payload.done()
@@ -323,6 +340,22 @@ export default {
         },
         logout(){
             this.$router.push('/')
+        },
+        // touche « précédent » de la télécommande (les fenêtres ouvertes sont fermées avant, par remoteNavigation)
+        remoteBack(){
+            if (this.playerState === "full") {
+                this.reduire()
+                return true
+            }
+            // la page gère elle-même son retour (ex. détail d'une playlist → toutes les playlists)
+            if (this.$refs.rv?.onRemoteBack?.()) return true
+            // page précédente de l'appli : vue-router garde son adresse dans history.state.back
+            const previous = window.history.state?.back
+            if (previous && !AUTH_PAGES.includes(this.$route.name) && !AUTH_PATHS.includes(previous.split('?')[0].toLowerCase())) {
+                this.$router.back()
+                return true
+            }
+            return false
         },
         setSearchResult(list){
             this.$refs.rv.setSearchResult(list)
@@ -422,6 +455,13 @@ export default {
         console.log(largeurEcran)
         if (largeurEcran > 428) this.device = "Desktop"
         else this.device = "Mobile"
+
+        // télécommande : flèches, Entrée, précédent
+        installRemoteNavigation({
+            onBack: () => this.remoteBack(),
+            contentSelector: '.ms-player--full, #routerView',
+            playerSelector: '#divPlayer'
+        })
 
         // changer de page réduit le lecteur en miniature ;
         // sur la connexion et l'inscription, pas de lecteur : la musique s'arrête
@@ -641,7 +681,8 @@ export default {
     transition: color var(--ms-dur);
 }
 
-.ms-player__tab:hover {
+.ms-player__tab:hover,
+.ms-player__tab:focus-visible {
     color: rgba(255, 255, 255, 0.75);
 }
 

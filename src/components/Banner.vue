@@ -10,12 +10,11 @@
             </form>
         </div>
 
-        <!-- Navigation « pivot » : les ids Menu1..Menu3 servent à la navigation au clavier (store tv) -->
+        <!-- Navigation « pivot » ; flèches et télécommande : voir src/remoteNavigation.js -->
         <nav v-if="userStore.userConnected" class="ms-pivot" aria-label="Navigation principale">
             <router-link
-                v-for="(item, index) in pivotItems"
+                v-for="item in pivotItems"
                 :key="item.label"
-                :id="'Menu' + (index + 1)"
                 :to="item.to"
                 class="ms-pivot__item"
             >{{ item.label }}</router-link>
@@ -26,14 +25,12 @@
 
 <script>
 import { useUserStore } from '@/stores/user'
-import { useTvStore } from '@/stores/tv'
 
 export default ({
     name: "MusicPage",
     data() {
         return {
             userStore: useUserStore(),
-            tv: useTvStore(),
         }
     },
     computed: {
@@ -52,8 +49,8 @@ export default ({
             this.userStore.logout()
         },
         async searching() {
-            let searchstr = document.getElementById('search').value
-            this.$router.push('/search?search_str=' + searchstr)
+            const searchstr = document.getElementById('search').value.trim()
+            if (!searchstr) return
             this.$router.push({
                 name: 'search',
                 query: {
@@ -61,39 +58,6 @@ export default ({
                 }
             })
         },
-        // Au premier appui sur une flèche, place le focus sur la page active de la navigation
-        wakeKeyboardFocus() {
-            const items = [...document.querySelectorAll('.ms-pivot__item')]
-            const active = items.findIndex(item => item.getAttribute('aria-current') === 'page')
-            const index = active === -1 ? 0 : active
-            if (!items[index]) return false
-            this.tv.focusedIndex = index + 1
-            this.tv.inMenu = true
-            items[index].focus()
-            return true
-        },
-        handleKey(event) {
-            const arrows = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']
-            if (arrows.includes(event.key) && document.activeElement === document.body && this.wakeKeyboardFocus()) {
-                event.preventDefault()
-                return
-            }
-            if (event.key === 'ArrowRight') {
-                this.tv.right()
-            }
-            if (event.key === 'ArrowLeft') {
-                this.tv.left()
-            }
-            if (event.key == "ArrowDown"){
-                this.tv.down()
-            }
-            if (event.key == "ArrowUp"){
-                this.tv.up()
-            }
-            if (event.key == "Enter"){
-                this.tv.click()
-            }
-        }
     },
     watch: {
         userConnected(newVal) {
@@ -104,8 +68,6 @@ export default ({
     },
     mounted(){
         console.log("userconnectd", this.userStore.userConnected)
-        // le focus n'est plus posé au chargement : voir wakeKeyboardFocus()
-        window.addEventListener('keydown', this.handleKey)
     }
 });
 </script>
@@ -204,7 +166,8 @@ export default ({
     transition: color var(--ms-dur);
 }
 
-.ms-pivot__item:hover {
+.ms-pivot__item:hover,
+.ms-pivot__item:focus-visible {
     color: rgba(255, 255, 255, 0.75);
 }
 

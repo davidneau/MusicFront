@@ -210,7 +210,8 @@ export default ({
     transition: color var(--ms-dur-fast);
 }
 
-.ms-track__main:hover .ms-track__title {
+.ms-track__main:hover .ms-track__title,
+.ms-track__main:focus-visible .ms-track__title {
     color: var(--ms-orange);
 }
 

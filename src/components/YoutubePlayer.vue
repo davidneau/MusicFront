@@ -10,6 +10,11 @@
             <button class="ms-orb" aria-label="Titre précédent" @click="previous">
                 <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
             </button>
+            <!-- indispensable à la télécommande : la vidéo YouTube elle-même n'est pas atteignable -->
+            <button ref="playButton" class="ms-orb" :aria-label="enLecture ? 'Mettre en pause' : 'Reprendre la lecture'" @click="togglePlay">
+                <svg v-if="enLecture" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                <svg v-else viewBox="0 0 24 24"><path d="M7 4.5v15L19.5 12z"/></svg>
+            </button>
             <button class="ms-orb" aria-label="Titre suivant" @click="next">
                 <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
             </button>
@@ -21,7 +26,7 @@
             <h2 id="yt-pause-title" class="ms-dialog__title">toujours là ?</h2>
             <p class="ms-yt__dialog-text">La lecture est en pause.</p>
             <div class="ms-dialog__actions">
-                <button class="ms-btn ms-btn--accent" @click="resumeAfterHumanClick">reprendre la lecture</button>
+                <button ref="resumeButton" class="ms-btn ms-btn--accent" @click="resumeAfterHumanClick">reprendre la lecture</button>
             </div>
         </div>
         <audio style='visibility: hidden' id="player" controls></audio>
@@ -29,7 +34,10 @@
 </template>
 
 <script>
-import { getSimilarTrack, getMusicFromVideoID, OPEN_AMTP_POPUP } from '@/api';
+import { getSimilarTrack, getMusicFromVideoID, enregistrerEcoute, OPEN_AMTP_POPUP } from '@/api';
+
+// titres enchaînés sans action de l'utilisateur avant la pause « toujours là ? »
+const TITRES_AVANT_PAUSE = 15
 
 export default {
   name: "YoutubePlayer",
@@ -57,13 +65,22 @@ export default {
         autoPlayCount: 0,
         lastPlaylistIndex: -1,
         lastVideoId: null,
+        idClique: null,     // vidéo choisie par l'utilisateur en tête de la file (null : lancée sans clic)
         isPlaying: false,
+        enLecture: false,   // état affiché par le bouton lecture / pause
         wasPlayingWhenHidden: false,
         backgroundResumeCount: 0,
         audio: new Audio()
     };
   },
   
+  watch: {
+    // « toujours là ? » : le bouton prend le focus, un appui sur OK suffit à relancer
+    showHumanPopup(shown) {
+        if (shown) this.$nextTick(() => this.$refs.resumeButton?.focus({ focusVisible: true }))
+    }
+  },
+
   mounted() {
     window.vueInstance = this;
     this.loadYouTubeAPI();
@@ -115,6 +132,34 @@ export default {
     },
     next(){
         this.player.nextVideo()
+    },
+
+    // À appeler juste avant de charger une nouvelle file : son premier titre sera vu comme
+    // nouveau (même s'il était déjà en cours) et compté comme cliqué si idClique est donné.
+    nouvelleFile(idClique = null) {
+        this.idClique = idClique;
+        this.lastPlaylistIndex = -1;
+        this.lastVideoId = null;
+        this.autoPlayCount = 0;
+    },
+
+    // Un titre démarre : écoute comptée (StatMusic et historique). Sans effet sur la lecture.
+    compterEcoute(videoId) {
+        if (!videoId) return;
+        const clique = videoId === this.idClique;
+        this.idClique = null;   // les titres suivants s'enchaînent sans clic
+        enregistrerEcoute(videoId, clique).catch((err) => {
+            console.warn("Écoute non enregistrée :", err?.response?.status || err);
+        });
+    },
+    togglePlay(){
+        if (!this.player?.playVideo) return
+        if (this.enLecture) this.player.pauseVideo()
+        else this.player.playVideo()
+    },
+    // le lecteur s'ouvre en grand : la télécommande arrive sur lecture / pause
+    focusControls(){
+        this.$refs.playButton?.focus({ focusVisible: true })
     },
     previous(){
         this.player.previousVideo()
@@ -223,7 +268,8 @@ export default {
 
     async onPlayerStateChange(event) {
         // pour les décors du lecteur (égaliseur, halo) : en lecture ou non
-        this.$emit('playstate', event.data === window.YT.PlayerState.PLAYING);
+        this.enLecture = event.data === window.YT.PlayerState.PLAYING;
+        this.$emit('playstate', this.enLecture);
 
         switch (event.data) {
             case window.YT.PlayerState.PLAYING: {
@@ -239,6 +285,7 @@ export default {
                 if (this.lastPlaylistIndex === -1) {
                     this.lastPlaylistIndex = currentIndex;
                     this.lastVideoId = currentVideoId;
+                    this.compterEcoute(currentVideoId);
                     let music = await getMusicFromVideoID(currentVideoId)
                     console.log(music)
                     this.$emit('descriptionUpdate', {"title": music.data['Title'], "artist": music.data["Artist"]});
@@ -256,8 +303,8 @@ export default {
                 ) {
                     this.autoPlayCount++;
                     console.log("🎵 Changement de vidéo, compteur =", this.autoPlayCount);
+                    this.compterEcoute(currentVideoId);
 
-                    
                     let music = await getMusicFromVideoID(currentVideoId)
                     console.log(music)
                     this.$emit('descriptionUpdate', {"title": music.data['Title'], "artist": music.data["Artist"]});
@@ -265,7 +312,7 @@ export default {
                     this.lastPlaylistIndex = currentIndex;
                     this.lastVideoId = currentVideoId;
 
-                    if (this.autoPlayCount % 5 === 0) {
+                    if (this.autoPlayCount % TITRES_AVANT_PAUSE === 0) {
                         console.log("⏸ Pause pour interaction humaine");
                         this.pendingHumanResume = true;
                         this.player.pauseVideo();

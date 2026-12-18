@@ -28,6 +28,13 @@ export const usePlaylistStore = defineStore('playlist', {
                 .finally(() => {
                     this.loading = false
                 })
+        },
+
+        // après un renommage réussi côté serveur : même ordre, seul le nom change
+        rename(oldName, newName) {
+            this.playlists = Object.fromEntries(
+                Object.entries(this.playlists).map(([name, songs]) => [name === oldName ? newName : name, songs])
+            )
         }
     }
 })
